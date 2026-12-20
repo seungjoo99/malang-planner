@@ -116,7 +116,7 @@ export const en: Dict = {
   motion: 'Motion effects',
   on: 'On', off: 'Off',
   account: 'Account',
-  signedInAs: 'Signed in as {email} · synced on phone, iPad and PC',
+  signedInAs: 'Signed in as {email}',
   localOnly: 'Saved on this device only',
   signIn: 'Sign in with Google',
   signOut: 'Sign out',

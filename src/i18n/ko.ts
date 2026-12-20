@@ -125,7 +125,7 @@ export const ko = {
   motion: '움직임 효과',
   on: '켜짐', off: '꺼짐',
   account: '계정',
-  signedInAs: '{email} 로 로그인됨 · 폰·아이패드·PC 같이 써요',
+  signedInAs: '{email} 로 로그인됨',
   localOnly: '이 기기에만 저장 중',
   signIn: 'Google 로그인',
   signOut: '로그아웃',
