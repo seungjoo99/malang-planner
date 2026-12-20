@@ -57,7 +57,7 @@ export const ko = {
   exercise: '운동',
   meal: '식단',
   water: '물 마시기',
-  cups: '{n}/8잔',
+  cups: '{n}/{goal}잔',
   editWidgets: '편집 중 · ▲▼ 순서, ✕ 빼기, 아래에서 위젯 추가',
   widgetsDone: '편집 끝',
   editHabits: '항목 바꾸기',
@@ -386,6 +386,8 @@ export const ko = {
   gcalErrPopup: "팝업이 막혔어요. 팝업을 허용하고 다시 눌러 주세요.",
   gcalErrOther: "구글 캘린더 오류: {code}",
   gcalLink: "구글 연동",
+  widgetSettings: "설정",
+  waterGoalHint: "하루에 마실 잔 수예요",
 };
 
 export type Dict = typeof ko;

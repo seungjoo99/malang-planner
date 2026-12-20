@@ -8,12 +8,13 @@ import { moodFor, reminderLines } from '../logic/reminders';
 import { levelOf, liveStreak, progress, setHabit, todayTasks } from '../logic/rewards';
 import { needsTriage, openDeadlines } from '../logic/planner';
 import { TriageSheet } from '../components/Triage';
-import { BudgetEditor, SpendWidget, CaffeineWidget, CounterEditor, CounterWidget, FocusWidget, GOAL_WIDGETS, GoalEditor, MedsEditor, MedsWidget, MoodWidget, NoteWidget, PapersWidget, QuestionsWidget, RotationWidget, SleepWidget, StreakWidget, WidgetLibrary } from './Widgets';
+import { SetBtn, WidgetSetCtx, BudgetEditor, SpendWidget, CaffeineWidget, CounterEditor, CounterWidget, FocusWidget, GOAL_WIDGETS, GoalEditor, MedsEditor, MedsWidget, MoodWidget, NoteWidget, PapersWidget, QuestionsWidget, RotationWidget, SleepWidget, StreakWidget, WidgetLibrary } from './Widgets';
 import { SHOP } from '../data/catalog';
 import { PixelShop } from '../scene/Pixel';
 import { CoinIcon, Icon, Sheet, StarIcon, useFx, useLongPress, useWidth } from '../components/ui';
 import { formatDay } from '../i18n';
 import { calColor, eventsOn, gcalDdays } from '../logic/gcal';
+import { goalOf } from '../logic/metrics';
 import { GcalMark, GEventSheet } from '../components/GcalPanel';
 
 export function StatusBar() {
@@ -141,6 +142,13 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
   const [goalEdit, setGoalEdit] = useState<WidgetType | null>(null);
   const [medsEdit, setMedsEdit] = useState(false);
   const [budgetEdit, setBudgetEdit] = useState(false);
+  const openSettings = (k: string) => {
+    if (k === 'exercise' || k === 'meal') setHabitEdit(k);
+    else if (k === 'meds') setMedsEdit(true);
+    else if (k === 'spend') setBudgetEdit(true);
+    else if (k.startsWith('counter:')) setCounterEdit(k.slice(8));
+    else setGoalEdit(k as WidgetType);
+  };
   const [counterEdit, setCounterEdit] = useState<string | null>(null);
   const keyOf = (w: WidgetCfg) => w.id ?? w.type;
 
@@ -173,6 +181,7 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
         {editing ? <button className="btn btn-gold" style={{ height: 36, fontSize: 15 }} onClick={() => setEditing(false)}>{t('widgetsDone')}</button>
           : <button className="btn btn-outline" style={{ height: 34, fontSize: 14 }} onClick={() => setEditing(true)}>{t('edit')}</button>}
       </div>
+      <WidgetSetCtx.Provider value={openSettings}>
       <div className={`widgets${editing ? ' editing' : ''}`}>
         {visible.map((w, i) => (
           <WidgetShell key={keyOf(w)} type={w.type} editing={editing} onLong={() => setEditing(true)}
@@ -207,6 +216,7 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
           </WidgetShell>
         ))}
       </div>
+      </WidgetSetCtx.Provider>
       {editing && (
         <button className="btn btn-gold" onClick={() => setLib(true)}><Icon name="plus" size={16} /> {t('libAdd')}</button>
       )}
@@ -357,7 +367,7 @@ export function HabitWidget({ type }: { type: HabitType }) {
   };
   return (
     <div className="col">
-      <h3>{type === 'exercise' ? t('exercise') : t('meal')}</h3>
+      <h3 style={{ display: 'flex', alignItems: 'center', gap: 4 }}>{type === 'exercise' ? t('exercise') : t('meal')}<SetBtn k={type} /></h3>
       {type === 'meal' ? (
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(habits.length || 1, 3)}, minmax(0,1fr))`, gap: 6 }}>
           {habits.map((h) => {
@@ -395,16 +405,17 @@ export function HabitWidget({ type }: { type: HabitType }) {
 function WaterWidget() {
   const { state, update, t, today } = useStore();
   const n = state.water[today] ?? 0;
+  const goal = Math.round(goalOf(state, 'water'));
   return (
     <div className="col">
-      <h3>{t('water')}</h3>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
-        {Array.from({ length: 8 }, (_, i) => (
+      <h3 style={{ display: 'flex', alignItems: 'center', gap: 4 }}>{t('water')}<SetBtn k="water" /></h3>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${goal > 8 ? 6 : 4}, 1fr)`, gap: 4 }}>
+        {Array.from({ length: goal }, (_, i) => (
           <button key={i} aria-label={`${i + 1}`} onClick={() => update((s) => ({ ...s, water: { ...s.water, [today]: n === i + 1 ? i : i + 1 } }))}
             style={{ height: 30, borderRadius: 8, border: 'none', background: i < n ? '#8CCBF0' : 'var(--line2)' }} />
         ))}
       </div>
-      <span className="muted" style={{ fontSize: 13 }}>{t('cups', { n })}</span>
+      <span className="muted" style={{ fontSize: 13 }}>{t('cups', { n, goal })}</span>
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { addDays } from './dates';
 import { dayLog } from './rewards';
 import { weekStart } from './planner';
 
-export const DEFAULT_GOALS: Partial<Record<WidgetType, number>> = { sleep: 7, caffeine: 3, focus: 60, questions: 40, papers: 3 };
+export const DEFAULT_GOALS: Partial<Record<WidgetType, number>> = { sleep: 7, caffeine: 3, focus: 60, questions: 40, papers: 3, water: 8 };
 
 export function goalOf(s: AppState, w: WidgetType): number {
   return s.widgetSettings?.goals?.[w] ?? DEFAULT_GOALS[w] ?? 1;

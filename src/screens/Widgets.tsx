@@ -2,7 +2,7 @@
  * The widget library on My Shop: sleep, caffeine, focus time, mood, supplements, questions,
  * papers this week, rotation, streak, a one-line note and custom counters.
  */
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { useStore } from '../data/store';
 import type { CounterCfg, WidgetCfg, WidgetType } from '../data/types';
 import { newId } from '../data/defaults';
@@ -17,7 +17,7 @@ export const LIB_ICON: Partial<Record<WidgetType, string>> = {
   sleep: '😴', caffeine: '☕', focus: '⏱️', mood: '🙂', meds: '💊', questions: '📝', papers: '📄', rotation: '🏥', streak: '🔥', note: '✏️', counter: '🔢', spend: '📒',
 };
 /** Widgets whose goal can be changed in edit mode. */
-export const GOAL_WIDGETS: WidgetType[] = ['sleep', 'caffeine', 'focus', 'questions', 'papers'];
+export const GOAL_WIDGETS: WidgetType[] = ['sleep', 'caffeine', 'focus', 'questions', 'papers', 'water'];
 
 function useCoin() {
   const fx = useFx();
@@ -27,10 +27,26 @@ function useCoin() {
   };
 }
 
-function Head({ icon, title, right }: { icon: string; title: string; right?: React.ReactNode }) {
+/** Opens a widget's own settings (goal, budget, list...). Given only on My Shop, so the routine copy elsewhere has no gear. */
+export const WidgetSetCtx = createContext<((key: string) => void) | null>(null);
+
+/** Small gear next to a widget's title: its settings are one tap away, no edit mode needed. */
+export function SetBtn({ k }: { k: string }) {
+  const open = useContext(WidgetSetCtx);
+  const { t } = useStore();
+  if (!open) return null;
+  return (
+    <button aria-label={t('widgetSettings')} title={t('widgetSettings')} onClick={(e) => { e.stopPropagation(); open(k); }}
+      style={{ width: 28, height: 28, padding: 0, border: 'none', background: 'none', color: 'var(--choco2)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', cursor: 'pointer', opacity: 0.75 }}>
+      <Icon name="gear" size={16} stroke={2.4} />
+    </button>
+  );
+}
+
+function Head({ icon, title, right, set }: { icon: string; title: string; right?: React.ReactNode; set?: string }) {
   return (
     <div className="between" style={{ gap: '2px 6px', flexWrap: 'wrap' }}>
-      <h3 style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}><span aria-hidden="true">{icon}</span>{title}</h3>
+      <h3 style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}><span aria-hidden="true">{icon}</span>{title}{set && <SetBtn k={set} />}</h3>
       {right && <span style={{ whiteSpace: 'nowrap', marginLeft: 'auto' }}>{right}</span>}
     </div>
   );
@@ -62,7 +78,7 @@ export function SleepWidget() {
   };
   return (
     <div className="col" style={{ gap: 8 }}>
-      <Head icon="😴" title={t('w_sleep')} right={<span className="title" style={{ fontSize: 15 }}>{v}{t('hourShort')}</span>} />
+      <Head set="sleep" icon="😴" title={t('w_sleep')} right={<span className="title" style={{ fontSize: 15 }}>{v}{t('hourShort')}</span>} />
       <Meter v={v} goal={goal} color="#8f78d6" />
       <Stepper onMinus={() => set(v - 0.5)} onPlus={(e) => set(v + 0.5, e)} plusLabel={`+30${t('minShort')}`} />
       <span className="muted" style={{ fontSize: 12 }}>{t('goalLabel', { n: `${goal}${t('hourShort')}` })}</span>
@@ -77,7 +93,7 @@ export function CaffeineWidget() {
   const set = (n: number) => update((s) => setMetric(s, today, 'caffeine', n, 0).state);
   return (
     <div className="col" style={{ gap: 8 }}>
-      <Head icon="☕" title={t('w_caffeine')} right={<span className="title" style={{ fontSize: 15, color: v > limit ? '#c9442f' : undefined }}>{v} / {limit}</span>} />
+      <Head set="caffeine" icon="☕" title={t('w_caffeine')} right={<span className="title" style={{ fontSize: 15, color: v > limit ? '#c9442f' : undefined }}>{v} / {limit}</span>} />
       <div className="row" style={{ gap: 3, flexWrap: 'wrap' }}>
         {Array.from({ length: Math.max(limit, v) }, (_, i) => <span key={i} style={{ fontSize: 20, opacity: i < v ? 1 : 0.25, filter: i >= limit ? 'hue-rotate(-30deg)' : undefined }} aria-hidden="true">☕</span>)}
       </div>
@@ -93,7 +109,7 @@ export function FocusWidget({ onOpen }: { onOpen: () => void }) {
   const v = Object.values(dayLog(state, today).focus ?? {}).reduce((a, b) => a + (b ?? 0), 0);
   return (
     <button onClick={onOpen} className="col" style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 8, cursor: 'pointer', width: '100%' }}>
-      <Head icon="⏱️" title={t('w_focus')} right={<span className="title" style={{ fontSize: 15 }}>{v}{t('minShort')}</span>} />
+      <Head set="focus" icon="⏱️" title={t('w_focus')} right={<span className="title" style={{ fontSize: 15 }}>{v}{t('minShort')}</span>} />
       <Meter v={v} goal={goal} color="#5fb2e6" />
       <span className="muted" style={{ fontSize: 12 }}>{state.focus ? t('focusRunning') : t('focusGoKitchen', { n: goal })}</span>
     </button>
@@ -130,7 +146,7 @@ export function MedsWidget() {
   }
   return (
     <div className="col" style={{ gap: 6 }}>
-      <Head icon="💊" title={t('w_meds')} />
+      <Head set="meds" icon="💊" title={t('w_meds')} />
       <div className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
         {meds.map((m, i) => {
           const on = metric(state, today, `med:${i}`) > 0;
@@ -154,7 +170,7 @@ export function QuestionsWidget() {
   const set = (n: number, e?: React.MouseEvent) => { const r = setMetric(state, today, 'questions', n, goal); update((s) => setMetric(s, today, 'questions', n, goal).state); coin(r.coins, e); };
   return (
     <div className="col" style={{ gap: 8 }}>
-      <Head icon="📝" title={t('w_questions')} right={<span className="title" style={{ fontSize: 15 }}>{v} / {goal}</span>} />
+      <Head set="questions" icon="📝" title={t('w_questions')} right={<span className="title" style={{ fontSize: 15 }}>{v} / {goal}</span>} />
       <Meter v={v} goal={goal} />
       <div className="row" style={{ gap: 6 }}>
         <button className="btn btn-white" style={{ height: 36, width: 40, padding: 0, fontSize: 18 }} aria-label={t('minus')} onClick={() => set(v - 1)}>−</button>
@@ -180,7 +196,7 @@ export function PapersWidget() {
   const tick = (id: string, e: React.MouseEvent) => { const r = togglePaper(state, id, today, goal); update((s) => togglePaper(s, id, today, goal).state); coin(r.coins, e); };
   return (
     <div className="col" style={{ gap: 8 }}>
-      <Head icon="📄" title={t('w_papers')} right={<span className="title" style={{ fontSize: 15 }}>{wk} / {goal}</span>} />
+      <Head set="papers" icon="📄" title={t('w_papers')} right={<span className="title" style={{ fontSize: 15 }}>{wk} / {goal}</span>} />
       <div className="row" style={{ gap: 3 }}>
         {Array.from({ length: Math.max(goal, wk) }, (_, i) => <span key={i} style={{ flex: 1, height: 14, border: '2px solid var(--ink)', background: i < wk ? '#8cc8f0' : '#f3e2d2' }} />)}
       </div>
@@ -275,7 +291,7 @@ export function CounterWidget({ id }: { id: string }) {
   const set = (n: number, e?: React.MouseEvent) => { const r = setMetric(state, today, key, n, c.goal); update((s) => setMetric(s, today, key, n, c.goal).state); coin(r.coins, e); };
   return (
     <div className="col" style={{ gap: 8 }}>
-      <Head icon={c.icon || '🔢'} title={c.name} right={<span className="title" style={{ fontSize: 15 }}>{v} / {c.goal}{c.unit ? ` ${c.unit}` : ''}</span>} />
+      <Head set={`counter:${c.id}`} icon={c.icon || '🔢'} title={c.name} right={<span className="title" style={{ fontSize: 15 }}>{v} / {c.goal}{c.unit ? ` ${c.unit}` : ''}</span>} />
       <Meter v={v} goal={c.goal} color="#f59ca6" />
       <Stepper onMinus={() => set(v - c.step)} onPlus={(e) => set(v + c.step, e)} plusLabel={`+${c.step}${c.unit ? ` ${c.unit}` : ''}`} />
     </div>
@@ -359,15 +375,15 @@ export function CounterEditor({ initial, onClose }: { initial?: CounterCfg; onCl
 export function GoalEditor({ type, onClose }: { type: WidgetType; onClose: () => void }) {
   const { state, update, t } = useStore();
   const [v, setV] = useState(String(goalOf(state, type)));
-  const unit = type === 'sleep' ? t('hourShort') : type === 'focus' ? t('minShort') : type === 'papers' ? t('perWeek') : type === 'caffeine' ? t('cupsUnit') : t('qUnit');
+  const unit = type === 'sleep' ? t('hourShort') : type === 'focus' ? t('minShort') : type === 'papers' ? t('perWeek') : type === 'caffeine' || type === 'water' ? t('cupsUnit') : t('qUnit');
   return (
     <Sheet title={`${LIB_ICON[type]} ${t(`w_${type}` as never)} · ${type === 'caffeine' ? t('limitTitle') : t('goalTitle')}`} onClose={onClose}>
       <label className="row" style={{ gap: 8 }}>
         <input className="input" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value.replace(/[^\d.]/g, ''))} style={{ width: 120 }} />
         <span>{unit}</span>
       </label>
-      <span className="muted" style={{ fontSize: 13 }}>{type === 'caffeine' ? t('limitHint') : t('goalHint')} · {t('defaultIs', { n: DEFAULT_GOALS[type] ?? 1 })}</span>
-      <button className="btn btn-gold" onClick={() => { update((s) => setGoal(s, type, Math.max(type === 'sleep' ? 0.5 : 1, Number(v) || 1))); onClose(); }}>{t('save')}</button>
+      <span className="muted" style={{ fontSize: 13 }}>{type === 'caffeine' ? t('limitHint') : type === 'water' ? t('waterGoalHint') : t('goalHint')} · {t('defaultIs', { n: DEFAULT_GOALS[type] ?? 1 })}</span>
+      <button className="btn btn-gold" onClick={() => { update((s) => setGoal(s, type, Math.min(type === 'water' ? 16 : 1e6, Math.max(type === 'sleep' ? 0.5 : 1, Number(v) || 1)))); onClose(); }}>{t('save')}</button>
     </Sheet>
   );
 }
@@ -420,7 +436,7 @@ export function SpendWidget() {
   };
   return (
     <div className="col" style={{ gap: 8 }}>
-      <Head icon="📒" title={t('w_spend')} right={<span className="title" style={{ fontSize: 15, color: todaySpent > share ? '#c9442f' : undefined }}>{t('spendToday')} {money(todaySpent, lang)}</span>} />
+      <Head set="spend" icon="📒" title={t('w_spend')} right={<span className="title" style={{ fontSize: 15, color: todaySpent > share ? '#c9442f' : undefined }}>{t('spendToday')} {money(todaySpent, lang)}</span>} />
       <Meter v={Math.max(0, budget - monthLeft)} goal={budget} color="#f2a93b" over={monthLeft < 0} />
       <div className="between" style={{ fontSize: 12 }}>
         <span className="muted">{monthLeft >= 0 ? t('spendLeft', { n: money(monthLeft, lang) }) : t('spendOver', { n: money(-monthLeft, lang) })}</span>

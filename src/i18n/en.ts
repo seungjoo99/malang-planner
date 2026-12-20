@@ -52,7 +52,7 @@ export const en: Dict = {
   exercise: 'Exercise',
   meal: 'Meals',
   water: 'Water',
-  cups: '{n}/8 cups',
+  cups: '{n}/{goal} cups',
   editWidgets: 'Editing · ▲▼ reorder, ✕ remove, add more below',
   widgetsDone: 'Done editing',
   editHabits: 'Change items',
@@ -375,4 +375,6 @@ export const en: Dict = {
   gcalErrPopup: "The popup was blocked. Allow popups and try again.",
   gcalErrOther: "Google Calendar error: {code}",
   gcalLink: "Google",
+  widgetSettings: "Settings",
+  waterGoalHint: "Cups to drink a day",
 };
