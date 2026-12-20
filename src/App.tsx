@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from './data/store';
 import { ArtView } from './scene/Art';
+import { usePhase } from './scene/Pixel';
 import { Icon } from './components/ui';
 import { Onboarding } from './screens/Onboarding';
 import { HomeScreen } from './screens/Home';
@@ -23,6 +24,8 @@ function useViewport() {
 
 function Background() {
   const { w, h } = useViewport();
+  const phase = usePhase();
+  useEffect(() => { document.documentElement.dataset.phase = phase; }, [phase]);
   return (
     <div className="bg" aria-hidden="true">
       <ArtView name="Sky" props={{ w, h }} />

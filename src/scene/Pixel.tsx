@@ -3,12 +3,52 @@
  * and the bungeoppang making show. Static layers come from pixel.generated.ts; the character
  * is drawn by pixelChar.ts. Swap art by re-running scripts/pixel/export.py.
  */
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import type { Mood, Outfit, Season, Species } from '../data/types';
 import { PX } from './pixel.generated';
 import { blinkRects, charRects, charSvg } from './pixelChar';
 
 let uid = 0;
+
+/** Time of day on the device (design spec): dawn 5-8, day 8-17, sunset 17-19, night otherwise. */
+export type Phase = 'dawn' | 'day' | 'sunset' | 'night';
+export function phaseAt(d = new Date()): Phase {
+  const h = d.getHours();
+  if (h >= 5 && h < 8) return 'dawn';
+  if (h >= 8 && h < 17) return 'day';
+  if (h >= 17 && h < 19) return 'sunset';
+  return 'night';
+}
+export function usePhase(): Phase {
+  const [p, setP] = useState(phaseAt);
+  useEffect(() => {
+    const tick = () => setP(phaseAt());
+    const id = window.setInterval(tick, 60_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', tick); };
+  }, []);
+  return p;
+}
+
+/** Multiply tint over the room for the time of day (spec.json time_of_day.overlay). */
+const TINT: Record<Phase, [string, number] | null> = { dawn: ['#9b8fe0', 0.16], day: null, sunset: ['#ff8a4c', 0.16], night: ['#1c2260', 0.34] };
+
+function windowSky(season: Season, phase: Phase): string {
+  return PX.sky[phase === 'day' ? `day_${season}` : phase];
+}
+
+function lighting(phase: Phase): string {
+  const t = TINT[phase];
+  if (!t) return '';
+  let out = `<rect x="0" y="0" width="96" height="84" fill="${t[0]}" opacity="${t[1]}" style="mix-blend-mode:multiply"/>`;
+  // ceiling lamp on at sunset and night, with a dithered warm glow
+  if (phase === 'sunset' || phase === 'night') out += `<g fill="#ffe9a8" opacity="0.28">${PX.lampGlow}</g>${PX.lampOn}`;
+  return out;
+}
+
+function room(season: Season, phase: Phase, clipId: string): string {
+  return PX.room + windowSky(season, phase) + PX.seasonNoSky[season] + windowSnow(season, clipId);
+}
 const svgOpen = (extra = '') => `<svg viewBox="0 0 96 84" width="100%" shape-rendering="crispEdges" style="display:block" aria-hidden="true"${extra}>`;
 
 function windowSnow(season: Season, id: string) {
@@ -17,14 +57,16 @@ function windowSnow(season: Season, id: string) {
   return `<defs><clipPath id="${id}"><rect x="7" y="15" width="22" height="22"/></clipPath></defs><g clip-path="url(#${id})"><g class="px-fall">${p}</g></g>`;
 }
 
-export const PixelShop = memo(function PixelShop(p: { species: Species; outfit: Outfit; mood: Mood; season: Season; size: number }) {
+export const PixelShop = memo(function PixelShop(p: { species: Species; outfit: Outfit; mood: Mood; season: Season; size: number; phase?: Phase }) {
+  const now = usePhase();
+  const phase = p.phase ?? now;
   const html = useMemo(() => {
     const id = `pxw${++uid}`;
-    return svgOpen() + PX.room + PX.season[p.season] + windowSnow(p.season, id) + PX.counter
+    return svgOpen() + room(p.season, phase, id) + PX.counter
       + charRects(p.species, p.outfit, p.mood) + PX.deco[p.season]
       + (p.mood === 'normal' ? `<g class="px-blink">${blinkRects(p.species)}</g>` : '')
-      + '</svg>';
-  }, [p.species, p.outfit, p.mood, p.season]);
+      + lighting(phase) + '</svg>';
+  }, [p.species, p.outfit, p.mood, p.season, phase]);
   return <div className="px-scene" style={{ width: p.size, lineHeight: 0 }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
@@ -57,21 +99,23 @@ export const MAKE_SECONDS = TOTAL;
  * other seasons (their making frames aren't drawn yet) show the counter with the dessert popping up.
  */
 export const PixelMake = memo(function PixelMake(p: { species: Species; outfit: Outfit; season: Season; motion: boolean }) {
+  const phase = usePhase();
   const html = useMemo(() => {
     const n = ++uid, pre = `pxm${n}`;
-    const room = PX.room + PX.season[p.season] + windowSnow(p.season, `${pre}w`);
+    const rm = room(p.season, phase, `${pre}w`);
+    const light = lighting(phase);
     if (p.season !== 'winter') {
       const [w, h] = PX.dessertBox[p.season];
-      return `${svgOpen()}${room}${PX.counter}${charRects(p.species, p.outfit, 'happy')}${PX.deco[p.season]}
+      return `${svgOpen()}${rm}${PX.counter}${charRects(p.species, p.outfit, 'happy')}${PX.deco[p.season]}${light}
         <g class="px-popd"><svg x="${66 - w}" y="${30 - h}" width="${w * 2}" height="${h * 2}" viewBox="0 0 ${w} ${h}">${PX.dessert[p.season]}</svg></g></svg>`;
     }
-    if (!p.motion) return `${svgOpen()}${room}${PX.makeBase}<g>${PX.makeFrames[5]}</g>${charRects(p.species, p.outfit, 'happy')}</svg>`;
+    if (!p.motion) return `${svgOpen()}${rm}${PX.makeBase}<g>${PX.makeFrames[5]}</g>${charRects(p.species, p.outfit, 'happy')}${light}</svg>`;
     const frames = PX.makeFrames.map((f, i) => `<g class="${pre}f${i + 1}">${f}</g>`).join('');
-    return `<style>${frameCss(pre)}</style>${svgOpen()}${room}${PX.makeBase}
+    return `<style>${frameCss(pre)}</style>${svgOpen()}${rm}${PX.makeBase}
       <g class="${pre}cn">${charRects(p.species, p.outfit, 'normal')}</g>
       <g class="${pre}cl">${charRects(p.species, p.outfit, 'normal', 'ladle')}</g>
-      <g class="${pre}ch">${charRects(p.species, p.outfit, 'happy')}</g>${frames}</svg>`;
-  }, [p.species, p.outfit, p.season, p.motion]);
+      <g class="${pre}ch">${charRects(p.species, p.outfit, 'happy')}</g>${frames}${light}</svg>`;
+  }, [p.species, p.outfit, p.season, p.motion, phase]);
   return <div className="px-scene" style={{ lineHeight: 0 }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
