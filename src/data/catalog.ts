@@ -73,9 +73,9 @@ export interface ShopItem {
 }
 export const SHOP: ShopItem[] = [
   { id: 'm-hotteok', kind: 'menu', season: 'winter', icon: '🥞', price: 150, ko: '호떡', en: 'Hotteok' },
-  { id: 'm-strawmilk', kind: 'menu', season: 'spring', icon: '🍓', price: 150, ko: '딸기우유', en: 'Strawberry milk' },
+  { id: 'm-strawmilk', kind: 'menu', season: 'spring', icon: '🍓', price: 150, ko: '딸기우유', en: 'Berry milk' },
   { id: 'm-bingsu', kind: 'menu', season: 'summer', icon: '🍧', price: 150, ko: '빙수', en: 'Bingsu' },
-  { id: 'm-goguma', kind: 'menu', season: 'fall', icon: '🍠', price: 150, ko: '군고구마', en: 'Roast sweet potato' },
+  { id: 'm-goguma', kind: 'menu', season: 'fall', icon: '🍠', price: 150, ko: '군고구마', en: 'Sweet potato' },
   { id: 'd-plant', kind: 'deco', icon: '🪴', price: 60, ko: '화분', en: 'Plant' },
   { id: 'd-bell', kind: 'deco', icon: '🔔', price: 80, ko: '문 종', en: 'Door bell' },
   { id: 'd-flowers', kind: 'deco', icon: '💐', price: 90, ko: '꽃병', en: 'Flowers' },

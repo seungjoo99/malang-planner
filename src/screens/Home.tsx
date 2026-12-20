@@ -26,7 +26,7 @@ export function StatusBar() {
         <span style={{ fontSize: 20 }}>{lv.level}</span>
       </div>
       <div className="col" style={{ flex: 1, minWidth: 0, gap: 5 }}>
-        <span className="title" style={{ fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <span className="title clamp2" style={{ fontSize: 16, lineHeight: 1.25 }}>
           {p.name} · {p.shopName}
         </span>
         <div className="bar" style={{ height: 10, background: '#EAD9C2' }} title={lv.toNext ? t('toNextLevel', { n: lv.toNext }) : t('maxLevel')}>
@@ -95,7 +95,7 @@ export function ShopStage({ compact = false }: { compact?: boolean }) {
 function renderLine(text: string, strong?: string) {
   if (!strong || !text.includes(strong)) return text;
   const [a, ...rest] = text.split(strong);
-  return <>{a}<b>{strong}</b>{rest.join(strong)}</>;
+  return <>{a}<b style={{ whiteSpace: 'nowrap' }}>{strong}</b>{rest.join(strong)}</>;
 }
 
 export function DdayStrip() {
@@ -108,7 +108,7 @@ export function DdayStrip() {
         const tone = n < 0 ? ['#EFE6F7', '#6B4A93'] : n <= 3 ? ['#FFE3DD', '#B23A26'] : n <= 14 ? ['#FDEFD0', '#8A5310'] : ['#E1F3EC', '#2E7D62'];
         return (
           <span key={it.id} className="chip" style={{ background: tone[0] }}>
-            <b style={{ color: tone[1] }}>{ddayLabel(today, due)}</b>{it.title}
+            <b style={{ color: tone[1], whiteSpace: 'nowrap' }}>{ddayLabel(today, due)}</b>{it.title}
           </span>
         );
       })}
@@ -271,7 +271,7 @@ function ScheduleWidget() {
       {list.slice(0, 4).map((it) => (
         <div key={it.id} className="row" style={{ opacity: it.done ? 0.55 : 1 }}>
           <span className="title" style={{ fontSize: 14, padding: '3px 8px', borderRadius: 8, background: 'var(--line2)', minWidth: 54, textAlign: 'center' }}>{it.time ?? '—'}</span>
-          <span style={{ flex: 1, fontSize: 15, textDecoration: it.done ? 'line-through' : 'none', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.title}</span>
+          <span style={{ flex: 1, fontSize: 15, textDecoration: it.done ? 'line-through' : 'none', minWidth: 0 }} className="clamp2">{it.title}</span>
           <span style={{ fontSize: 12, color: CATEGORY_COLOR[it.category].fg }}>{t(`cat_${it.category}` as never)}</span>
         </div>
       ))}
@@ -288,7 +288,7 @@ function DdayWidget() {
       {list.length === 0 && <span className="muted" style={{ fontSize: 14 }}>{t('noDday')}</span>}
       {list.map(({ it, n, due }) => (
         <div key={it.id} className="row">
-          <span className="title" style={{ fontSize: 18, minWidth: 64, color: n < 0 ? '#6B4A93' : n <= 3 ? '#B23A26' : n <= 14 ? '#8A5310' : '#2E7D62' }}>{ddayLabel(today, due)}</span>
+          <span className="title" style={{ fontSize: 18, minWidth: 64, whiteSpace: 'nowrap', color: n < 0 ? '#6B4A93' : n <= 3 ? '#B23A26' : n <= 14 ? '#8A5310' : '#2E7D62' }}>{ddayLabel(today, due)}</span>
           <span style={{ flex: 1, fontSize: 15 }}>{it.title}</span>
           <span className="muted" style={{ fontSize: 12 }}>{formatDay(state.settings.lang, due)}</span>
         </div>

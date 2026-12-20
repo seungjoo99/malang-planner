@@ -29,9 +29,9 @@ function useCoin() {
 
 function Head({ icon, title, right }: { icon: string; title: string; right?: React.ReactNode }) {
   return (
-    <div className="between" style={{ gap: 6 }}>
-      <h3 style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true">{icon}</span>{title}</h3>
-      {right}
+    <div className="between" style={{ gap: '2px 6px', flexWrap: 'wrap' }}>
+      <h3 style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}><span aria-hidden="true">{icon}</span>{title}</h3>
+      {right && <span style={{ whiteSpace: 'nowrap', marginLeft: 'auto' }}>{right}</span>}
     </div>
   );
 }
@@ -112,7 +112,7 @@ export function MoodWidget() {
         {MOODS.map((m, i) => (
           <button key={i} aria-label={t(`mood${i + 1}` as never)} aria-pressed={v === i + 1}
             onClick={(e) => { const r = setMood(state, today, v === i + 1 ? 0 : i + 1); update((s) => setMood(s, today, v === i + 1 ? 0 : i + 1).state); coin(r.coins, e); }}
-            style={{ fontSize: 22, width: 36, height: 38, border: v === i + 1 ? '3px solid var(--ink)' : '3px solid transparent', background: v === i + 1 ? '#ffe8a0' : 'transparent', borderRadius: 0, padding: 0 }}>{m}</button>
+            style={{ fontSize: 20, flex: '1 1 0', minWidth: 0, maxWidth: 40, height: 38, border: v === i + 1 ? '3px solid var(--ink)' : '3px solid transparent', background: v === i + 1 ? '#ffe8a0' : 'transparent', borderRadius: 0, padding: 0 }}>{m}</button>
         ))}
       </div>
       <span className="muted" style={{ fontSize: 12 }}>{v ? t(`mood${v}` as never) : t('moodAsk')}</span>
@@ -215,7 +215,7 @@ export function RotationWidget({ onOpen }: { onOpen: () => void }) {
         <>
           <span className="title" style={{ fontSize: 17, background: p.color, padding: '2px 6px', alignSelf: 'flex-start', border: '2px solid var(--ink)' }}>{p.label}</span>
           <Meter v={daysBetween(p.start, today) + 1} goal={daysBetween(p.start, p.end) + 1} color="#5fb2e6" />
-          <span className="muted" style={{ fontSize: 12 }}>{t('rotationLeft', { n: daysBetween(today, p.end) })}{p.mode !== 'normal' ? ` · ${t(`pm_${p.mode}` as never)}` : ''}</span>
+          <span className="muted" style={{ fontSize: 12, display: 'flex', flexWrap: 'wrap', gap: '0 6px' }}><span style={{ whiteSpace: 'nowrap' }}>{t('rotationLeft', { n: daysBetween(today, p.end) })}</span>{p.mode !== 'normal' && <span style={{ whiteSpace: 'nowrap' }}>· {t(`pm_${p.mode}` as never)}</span>}</span>
         </>
       ) : next ? (
         <span style={{ fontSize: 13 }}>{t('rotationNext', { label: next.label, n: daysBetween(today, next.start) })}</span>

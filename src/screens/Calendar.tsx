@@ -63,7 +63,7 @@ export function CalendarScreen() {
           </h1>
           <button className="btn-icon" style={{ border: 'none', background: 'none', width: 40, height: 44 }} aria-label="next" onClick={() => shift(1)}><Icon name="right" /></button>
         </div>
-        <a className="btn btn-outline" href="https://calendar.google.com/calendar/r" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+        <a className="btn btn-outline" href="https://calendar.google.com/calendar/r" target="_blank" rel="noreferrer" style={{ textDecoration: 'none', whiteSpace: 'nowrap', flex: 'none' }}>
           <GcalIcon /> <span className="gcal-label">{t('gcalOpen')}</span><span className="gcal-short">Google</span>
         </a>
       </div>
@@ -109,7 +109,7 @@ export function CalendarScreen() {
               {deadlineOf(it) === selected && <span className="tag" style={{ background: '#FFE3DD', color: '#B23A26' }}>{t('dueTag')}</span>}
               {it.seriesId && <span className="tag" style={{ background: '#E1F3EC', color: '#2E7D62' }}>↻</span>}
               {it.kind === 'task' && <span className="tag" style={{ background: 'var(--line2)' }}>{t('kind_task')}</span>}
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.title}</span>
+              <span className="clamp2" style={{ minWidth: 0 }}>{it.title}</span>
             </button>
             <span className="title muted" style={{ fontSize: 14 }}>{it.time ?? ''}</span>
             <a href={gcalUrl(it)} target="_blank" rel="noreferrer" aria-label={t('gcalAdd')} title={t('gcalAdd')} style={{ color: '#3E4C7A', display: 'flex', width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
