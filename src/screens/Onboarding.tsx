@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { OUTFITS, SPECIES } from '../data/catalog';
 import { useStore } from '../data/store';
 import type { Outfit, Species } from '../data/types';
-import { ArtView, Character } from '../scene/Art';
+import { ArtView, Character, seasonAt, useSeasonCycle } from '../scene/Art';
 import { useWidth } from '../components/ui';
 import { emptyState } from '../data/defaults';
 
@@ -37,6 +37,9 @@ export function Onboarding() {
 
   const setLang = (l: 'ko' | 'en') => update((s) => ({ ...s, settings: { ...s.settings, lang: l } }));
   const sceneSize = Math.min(sceneW || 340, 420);
+  const si = useSeasonCycle(true, state.settings.motion, season);
+  const cycling = effectiveStep === 0 && state.settings.motion;
+  const shown = cycling ? seasonAt(si) : season;
 
   return (
     <div className="page" style={{ width: '100%', position: 'absolute', inset: 0 }}>
@@ -68,8 +71,9 @@ export function Onboarding() {
             <ArtView
               name="Shop"
               lang={lang}
-              props={{ species, outfit, mood: 'happy', season, progress: effectiveStep === 0 ? 5 : effectiveStep === 1 ? 2 : 4, size: effectiveStep === 2 ? Math.round(sceneSize * 0.8) : sceneSize, shopName: effectiveStep === 0 ? t('appName') : shop }}
-              override={{ sign: t(`dessert_${season}`) }}
+              props={{ species, outfit, mood: 'happy', season: cycling ? 'cycle' : season, progress: effectiveStep === 0 ? 5 : effectiveStep === 1 ? 2 : 4, size: effectiveStep === 2 ? Math.round(sceneSize * 0.8) : sceneSize, shopName: effectiveStep === 0 ? t('appName') : shop }}
+              state={{ si }}
+              override={{ sign: t(`dessert_${shown}`), seasonName: t(`season_${shown}`) }}
             />
           )}
         </div>

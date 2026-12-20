@@ -42,6 +42,7 @@ export function TodayScreen() {
     fx.coinPop(`+${r.coins}`, e.clientX, e.clientY - 20);
   };
 
+  const firstTodo = tasks.find((x) => !x.done)?.id;
   const nextChest = REWARD.chests.find((c) => pr.pct < c.at);
   const need = nextChest && pr.total ? Math.max(1, Math.ceil((nextChest.at / 100) * pr.total) - pr.done) : 0;
   const cheer = pr.total === 0 ? t('cheerEmpty') : pr.done === pr.total ? t('cheerAll') : t('cheerLeft', { n: need });
@@ -117,7 +118,7 @@ export function TodayScreen() {
                 {it.done ? (
                   <button className="stamp" onClick={() => update((s) => undoTask(s, it.id, today))} aria-label={t('undo')} title={t('undo')}>{t('doneStamp')}</button>
                 ) : (
-                  <button className="btn btn-gold" style={{ height: 44, fontSize: 16, padding: '0 14px', flex: 'none' }} onClick={() => complete(it)}>{t('doIt')}</button>
+                  <button className={`btn btn-gold${it.id === firstTodo ? ' ml-pulse' : ''}`} style={{ height: 44, fontSize: 16, padding: '0 14px', flex: 'none' }} onClick={() => complete(it)}>{t('doIt')}</button>
                 )}
               </div>
               {expanded && (

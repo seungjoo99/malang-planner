@@ -6,7 +6,7 @@ import type { Habit, HabitType, WidgetCfg, WidgetType } from '../data/types';
 import { daysBetween, ddayLabel } from '../logic/dates';
 import { moodFor, reminderLines } from '../logic/reminders';
 import { levelOf, liveStreak, progress, setHabit, todayTasks } from '../logic/rewards';
-import { ArtView } from '../scene/Art';
+import { ArtView, seasonAt, useSeasonCycle } from '../scene/Art';
 import { CoinIcon, Icon, Sheet, StarIcon, useFx, useLongPress, useWidth } from '../components/ui';
 import { formatDay } from '../i18n';
 
@@ -57,6 +57,8 @@ export function ShopStage({ compact = false }: { compact?: boolean }) {
   const desserts = Math.min(5, pr.done);
   const size = Math.min(w, compact ? 420 : 560);
   const [hop, setHop] = useState(false);
+  const si = useSeasonCycle(true, state.settings.motion, season);
+  const shown = state.settings.motion ? seasonAt(si) : season;
 
   return (
     <div ref={ref} style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
@@ -80,8 +82,9 @@ export function ShopStage({ compact = false }: { compact?: boolean }) {
           <ArtView
             name="Shop"
             lang={state.settings.lang}
-            props={{ species: p.species, outfit: p.outfit, mood: moodFor(state, today, now), season, progress: desserts, size, shopName: p.shopName }}
-            override={{ sign: t(`dessert_${season}`) }}
+            props={{ species: p.species, outfit: p.outfit, mood: moodFor(state, today, now), season: state.settings.motion ? 'cycle' : season, progress: desserts, size, shopName: p.shopName }}
+            state={{ si }}
+            override={{ sign: t(`dessert_${shown}`), seasonName: t(`season_${shown}`) }}
           />
         </div>
       )}
