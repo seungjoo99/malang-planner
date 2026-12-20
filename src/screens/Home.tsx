@@ -1,0 +1,383 @@
+import { useEffect, useMemo, useState } from 'react';
+import { CATEGORY_COLOR, REWARD } from '../data/catalog';
+import { newId } from '../data/defaults';
+import { useStore } from '../data/store';
+import type { Habit, HabitType, WidgetCfg, WidgetType } from '../data/types';
+import { daysBetween, ddayLabel } from '../logic/dates';
+import { moodFor, reminderLines } from '../logic/reminders';
+import { levelOf, liveStreak, progress, setHabit, todayTasks } from '../logic/rewards';
+import { ArtView } from '../scene/Art';
+import { CoinIcon, Icon, Sheet, StarIcon, useFx, useLongPress, useWidth } from '../components/ui';
+import { formatDay } from '../i18n';
+
+export function StatusBar() {
+  const { state, t, today } = useStore();
+  const p = state.profile!;
+  const lv = levelOf(p.stars);
+  const streak = liveStreak(state, today);
+  return (
+    <div className="row" style={{ minHeight: 52 }}>
+      <div title={`Lv ${lv.level}`} style={{ width: 48, height: 48, flex: 'none', borderRadius: '50%', background: 'var(--gold)', boxShadow: '0 3px 0 var(--gold-d)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--title)', lineHeight: 1 }}>
+        <span style={{ fontSize: 11 }}>{t('levelShort')}</span>
+        <span style={{ fontSize: 20 }}>{lv.level}</span>
+      </div>
+      <div className="col" style={{ flex: 1, minWidth: 0, gap: 5 }}>
+        <span className="title" style={{ fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {p.name} · {p.shopName}
+        </span>
+        <div className="bar" style={{ height: 10 }} title={lv.toNext ? t('toNextLevel', { n: lv.toNext }) : t('maxLevel')}>
+          <div style={{ width: `${Math.round(lv.frac * 100)}%`, background: 'var(--mint)' }} />
+        </div>
+        <span className="muted" style={{ fontSize: 12 }}>
+          {lv.toNext ? t('toNextLevel', { n: lv.toNext }) : t('maxLevel')}
+          {streak >= 2 ? ` · 🔥 ${t('settleDays', { n: streak })}` : ''}
+        </span>
+      </div>
+      <div className="col" style={{ gap: 4, alignItems: 'flex-end' }}>
+        <span className="pill" aria-label={`${t('coins')} ${p.coins}`}><CoinIcon />{p.coins.toLocaleString()}</span>
+        <span className="pill" aria-label={`${t('stars')} ${p.stars}`}><StarIcon />{p.stars}</span>
+      </div>
+    </div>
+  );
+}
+
+export function ShopStage({ compact = false }: { compact?: boolean }) {
+  const { state, t, today, season } = useStore();
+  const p = state.profile!;
+  const [ref, w] = useWidth<HTMLDivElement>();
+  const [now, setNow] = useState(new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const lines = useMemo(() => reminderLines(state, today, now, t), [state, today, now, t]);
+  const [idx, setIdx] = useState(0);
+  const line = lines.length ? lines[idx % lines.length] : null;
+  const pr = progress(state, today);
+  const desserts = Math.min(5, pr.done);
+  const size = Math.min(w, compact ? 420 : 560);
+  const [hop, setHop] = useState(false);
+
+  return (
+    <div ref={ref} style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+      {line && (
+        <button
+          className="bubble bubble-in"
+          key={idx + line.text}
+          onClick={() => setIdx((i) => i + 1)}
+          aria-label={line.text}
+          style={{ alignSelf: 'stretch', minHeight: 44 }}
+        >
+          {renderLine(line.text, line.strong)}
+          {lines.length > 1 && <span className="muted" style={{ float: 'right', fontSize: 12, marginLeft: 8 }}>{(idx % lines.length) + 1}/{lines.length}</span>}
+        </button>
+      )}
+      {size > 0 && (
+        <div
+          onClick={() => { setHop(true); window.setTimeout(() => setHop(false), 450); setIdx((i) => i + 1); }}
+          style={{ transform: hop ? 'translateY(-6px)' : 'none', transition: 'transform .2s', cursor: 'pointer' }}
+        >
+          <ArtView
+            name="Shop"
+            lang={state.settings.lang}
+            props={{ species: p.species, outfit: p.outfit, mood: moodFor(state, today, now), season, progress: desserts, size, shopName: p.shopName }}
+            override={{ sign: t(`dessert_${season}`) }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function renderLine(text: string, strong?: string) {
+  if (!strong || !text.includes(strong)) return text;
+  const [a, ...rest] = text.split(strong);
+  return <>{a}<b>{strong}</b>{rest.join(strong)}</>;
+}
+
+export function DdayStrip() {
+  const { state, t, today } = useStore();
+  const list = upcomingDdays(state.items, today);
+  if (!list.length) return null;
+  return (
+    <div className="hscroll" aria-label={t('ddays')}>
+      {list.map(({ it, n }) => {
+        const tone = n <= 3 ? ['#FFE3DD', '#B23A26'] : n <= 14 ? ['#FDEFD0', '#8A5310'] : ['#E1F3EC', '#2E7D62'];
+        return (
+          <span key={it.id} className="chip" style={{ background: tone[0] }}>
+            <b style={{ color: tone[1] }}>{ddayLabel(today, it.date)}</b>{it.title}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function upcomingDdays(items: ReturnType<typeof useStore>['state']['items'], today: string) {
+  return items
+    .filter((it) => (it.kind === 'dday' || it.showDday) && !it.done)
+    .map((it) => ({ it, n: daysBetween(today, it.date) }))
+    .filter((x) => x.n >= 0)
+    .sort((a, b) => a.n - b.n);
+}
+
+export function HomeScreen({ goTo }: { goTo: (i: number) => void }) {
+  const { state, update, t, today } = useStore();
+  const [editing, setEditing] = useState(false);
+  const [habitEdit, setHabitEdit] = useState<HabitType | null>(null);
+  const widgets = state.widgets;
+  const visible = widgets.filter((w) => w.visible);
+  const hidden = widgets.filter((w) => !w.visible);
+
+  const move = (type: WidgetType, dir: -1 | 1) =>
+    update((s) => {
+      const vis = s.widgets.filter((w) => w.visible);
+      const i = vis.findIndex((w) => w.type === type);
+      const j = i + dir;
+      if (j < 0 || j >= vis.length) return s;
+      [vis[i], vis[j]] = [vis[j], vis[i]];
+      return { ...s, widgets: [...vis, ...s.widgets.filter((w) => !w.visible)] };
+    });
+  const setVisible = (type: WidgetType, v: boolean) =>
+    update((s) => {
+      const rest = s.widgets.filter((w) => w.type !== type);
+      const me: WidgetCfg = { type, visible: v };
+      return { ...s, widgets: v ? [...rest.filter((w) => w.visible), me, ...rest.filter((w) => !w.visible)] : [...rest, me] };
+    });
+
+  return (
+    <div className="page-inner">
+      <StatusBar />
+      <ShopStage />
+      <DdayStrip />
+      <div className="between" style={{ minHeight: 24 }}>
+        <span className="muted" style={{ fontSize: 12 }}>{editing ? t('editWidgets') : t('longPressHint')}</span>
+        {editing && <button className="btn btn-gold" style={{ height: 36, fontSize: 15 }} onClick={() => setEditing(false)}>{t('widgetsDone')}</button>}
+      </div>
+      <div className={`widgets${editing ? ' editing' : ''}`}>
+        {visible.map((w, i) => (
+          <WidgetShell key={w.type} type={w.type} editing={editing} onLong={() => setEditing(true)}
+            onUp={i > 0 ? () => move(w.type, -1) : undefined}
+            onDown={i < visible.length - 1 ? () => move(w.type, 1) : undefined}
+            onHide={() => setVisible(w.type, false)}
+            onEditHabits={w.type === 'exercise' || w.type === 'meal' ? () => setHabitEdit(w.type as HabitType) : undefined}
+          >
+            {w.type === 'schedule' && <ScheduleWidget />}
+            {w.type === 'dday' && <DdayWidget />}
+            {w.type === 'summary' && <SummaryWidget onOpen={() => !editing && goTo(1)} />}
+            {w.type === 'exercise' && <HabitWidget type="exercise" />}
+            {w.type === 'meal' && <HabitWidget type="meal" />}
+            {w.type === 'water' && <WaterWidget />}
+          </WidgetShell>
+        ))}
+      </div>
+      {editing && hidden.length > 0 && (
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          {hidden.map((w) => (
+            <button key={w.type} className="btn btn-outline" onClick={() => setVisible(w.type, true)}>
+              <Icon name="plus" size={16} /> {t(`w_${w.type}` as never)}
+            </button>
+          ))}
+        </div>
+      )}
+      {habitEdit && <HabitEditor type={habitEdit} onClose={() => setHabitEdit(null)} />}
+      <span className="sr-only">{formatDay(state.settings.lang, today)}</span>
+    </div>
+  );
+}
+
+const WIDE: WidgetType[] = ['schedule', 'dday', 'summary'];
+
+function WidgetShell(p: {
+  type: WidgetType; editing: boolean; onLong: () => void; children: React.ReactNode;
+  onUp?: () => void; onDown?: () => void; onHide: () => void; onEditHabits?: () => void;
+}) {
+  const { t } = useStore();
+  const lp = useLongPress(p.onLong);
+  const { wasLong, ...handlers } = lp;
+  return (
+    <div
+      className={`widget card${WIDE.includes(p.type) ? ' wide' : ''}`}
+      {...handlers}
+      onClickCapture={(e) => { if (wasLong()) { e.stopPropagation(); e.preventDefault(); } }}
+      style={{ padding: '12px 14px' }}
+    >
+      <div style={{ pointerEvents: p.editing ? 'none' : undefined }}>{p.children}</div>
+      {p.editing && (
+        <div className="row" style={{ position: 'absolute', top: -12, right: 8, gap: 4 }}>
+          {p.onEditHabits && <button className="btn btn-gold" style={{ height: 30, fontSize: 13, padding: '0 10px', borderRadius: 10 }} onClick={p.onEditHabits}>{t('editHabits')}</button>}
+          {p.onUp && <MiniBtn label={t('moveUp')} icon="up" onClick={p.onUp} />}
+          {p.onDown && <MiniBtn label={t('moveDown')} icon="down" onClick={p.onDown} />}
+          <MiniBtn label={t('hide')} icon="close" onClick={p.onHide} danger />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MiniBtn({ label, icon, onClick, danger }: { label: string; icon: 'up' | 'down' | 'close'; onClick: () => void; danger?: boolean }) {
+  return (
+    <button aria-label={label} title={label} onClick={onClick}
+      style={{ width: 32, height: 32, borderRadius: 10, border: 'none', background: danger ? '#C9442F' : '#fff', color: danger ? '#fff' : 'var(--choco)', boxShadow: '0 2px 0 rgba(75,52,38,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={icon} size={16} stroke={2.6} />
+    </button>
+  );
+}
+
+function ScheduleWidget() {
+  const { state, t, today } = useStore();
+  const list = state.items
+    .filter((it) => it.date === today && (it.kind === 'event' || it.kind === 'task'))
+    .sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'));
+  return (
+    <div className="col">
+      <div className="between"><h3>{t('todaySchedule')} · {formatDay(state.settings.lang, today)}</h3><span className="muted" style={{ fontSize: 13 }}>{list.length}</span></div>
+      {list.length === 0 && <span className="muted" style={{ fontSize: 14 }}>{t('noSchedule')}</span>}
+      {list.slice(0, 4).map((it) => (
+        <div key={it.id} className="row" style={{ opacity: it.done ? 0.55 : 1 }}>
+          <span className="title" style={{ fontSize: 14, padding: '3px 8px', borderRadius: 8, background: 'var(--line2)', minWidth: 54, textAlign: 'center' }}>{it.time ?? '—'}</span>
+          <span style={{ flex: 1, fontSize: 15, textDecoration: it.done ? 'line-through' : 'none', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.title}</span>
+          <span style={{ fontSize: 12, color: CATEGORY_COLOR[it.category].fg }}>{t(`cat_${it.category}` as never)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DdayWidget() {
+  const { state, t, today } = useStore();
+  const list = upcomingDdays(state.items, today).slice(0, 3);
+  return (
+    <div className="col">
+      <h3>{t('ddays')}</h3>
+      {list.length === 0 && <span className="muted" style={{ fontSize: 14 }}>{t('noDday')}</span>}
+      {list.map(({ it, n }) => (
+        <div key={it.id} className="row">
+          <span className="title" style={{ fontSize: 18, minWidth: 64, color: n <= 3 ? '#B23A26' : n <= 14 ? '#8A5310' : '#2E7D62' }}>{ddayLabel(today, it.date)}</span>
+          <span style={{ flex: 1, fontSize: 15 }}>{it.title}</span>
+          <span className="muted" style={{ fontSize: 12 }}>{formatDay(state.settings.lang, it.date)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SummaryWidget({ onOpen }: { onOpen: () => void }) {
+  const { state, t, today } = useStore();
+  const pr = progress(state, today);
+  const nextChest = REWARD.chests.find((c) => pr.pct < c.at);
+  const need = nextChest && pr.total ? Math.max(1, Math.ceil((nextChest.at / 100) * pr.total) - pr.done) : 0;
+  return (
+    <button onClick={onOpen} style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 8, width: '100%', cursor: 'pointer' }}>
+      <div className="between"><h3>{t('summary')}</h3><span className="title" style={{ fontSize: 15 }}>{t('summaryLine', { done: pr.done, total: pr.total })}</span></div>
+      <div className="bar"><div style={{ width: `${pr.pct}%`, background: 'var(--gold)' }} /></div>
+      <span className="muted" style={{ fontSize: 13 }}>
+        {pr.total === 0 ? t('cheerEmpty') : nextChest ? t('cheerLeft', { n: need }) : t('cheerAll')}
+      </span>
+      <span className="sr-only">{todayTasks(state, today).length}</span>
+    </button>
+  );
+}
+
+function Ring({ value, target, color }: { value: number; target: number; color: string }) {
+  const c = 2 * Math.PI * 16;
+  const f = Math.min(1, target ? value / target : 0);
+  return (
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="16" fill="none" stroke="#F3E6D3" strokeWidth="6" />
+      <circle cx="20" cy="20" r="16" fill="none" stroke={color} strokeWidth="6" strokeDasharray={`${c * f} ${c}`} strokeLinecap="round" transform="rotate(-90 20 20)" style={{ transition: 'stroke-dasharray .3s' }} />
+    </svg>
+  );
+}
+
+function HabitWidget({ type }: { type: HabitType }) {
+  const { state, update, t, today } = useStore();
+  const fx = useFx();
+  const habits = state.habits.filter((h) => h.type === type);
+  const logs = state.habitLogs[today] ?? {};
+  const bump = (h: Habit, e: React.MouseEvent) => {
+    const cur = logs[h.id] ?? 0;
+    const step = h.target >= 10 ? Math.max(5, Math.round(h.target / 6 / 5) * 5) : 1;
+    const nextV = cur >= h.target ? 0 : Math.min(h.target, cur + step);
+    const { coins } = setHabit(state, h.id, nextV, today);
+    update((s) => setHabit(s, h.id, nextV, today).state);
+    if (coins > 0) fx.coinPop(t('coinsPlus', { n: coins }), e.clientX, e.clientY - 10);
+  };
+  return (
+    <div className="col">
+      <h3>{type === 'exercise' ? t('exercise') : t('meal')}</h3>
+      {type === 'meal' ? (
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(habits.length || 1, 3)}, minmax(0,1fr))`, gap: 6 }}>
+          {habits.map((h) => {
+            const on = (logs[h.id] ?? 0) >= h.target;
+            return (
+              <button key={h.id} onClick={(e) => bump(h, e)} aria-pressed={on}
+                style={{ minHeight: 40, borderRadius: 10, border: 'none', fontSize: 13, background: on ? '#E1F3EC' : 'var(--line2)', color: on ? '#2E7D62' : 'var(--choco2)', fontFamily: 'var(--title)' }}>
+                {on ? '✓ ' : ''}{h.name}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        habits.map((h) => {
+          const v = logs[h.id] ?? 0;
+          return (
+            <button key={h.id} onClick={(e) => bump(h, e)} className="row" style={{ all: 'unset', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minHeight: 44 }}>
+              <Ring value={v} target={h.target} color="#E8604C" />
+              <span style={{ fontSize: 14, lineHeight: 1.25 }}>
+                {h.name}<br />
+                <b className="title" style={{ fontWeight: 400 }}>{v} / {h.target}{h.unit ? ` ${h.unit}` : ''}</b>
+              </span>
+            </button>
+          );
+        })
+      )}
+      {habits.length === 0 && <span className="muted" style={{ fontSize: 13 }}>{t('longPressHint')}</span>}
+    </div>
+  );
+}
+
+function WaterWidget() {
+  const { state, update, t, today } = useStore();
+  const n = state.water[today] ?? 0;
+  return (
+    <div className="col">
+      <h3>{t('water')}</h3>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
+        {Array.from({ length: 8 }, (_, i) => (
+          <button key={i} aria-label={`${i + 1}`} onClick={() => update((s) => ({ ...s, water: { ...s.water, [today]: n === i + 1 ? i : i + 1 } }))}
+            style={{ height: 30, borderRadius: 8, border: 'none', background: i < n ? '#8CCBF0' : 'var(--line2)' }} />
+        ))}
+      </div>
+      <span className="muted" style={{ fontSize: 13 }}>{t('cups', { n })}</span>
+    </div>
+  );
+}
+
+function HabitEditor({ type, onClose }: { type: HabitType; onClose: () => void }) {
+  const { state, update, t } = useStore();
+  const [list, setList] = useState<Habit[]>(state.habits.filter((h) => h.type === type));
+  const save = () => {
+    update((s) => ({ ...s, habits: [...s.habits.filter((h) => h.type !== type), ...list.filter((h) => h.name.trim()).map((h) => ({ ...h, target: Math.max(1, Number(h.target) || 1) }))] }));
+    onClose();
+  };
+  const set = (i: number, patch: Partial<Habit>) => setList((l) => l.map((h, j) => (j === i ? { ...h, ...patch } : h)));
+  return (
+    <Sheet title={`${type === 'exercise' ? t('exercise') : t('meal')} · ${t('editHabits')}`} onClose={onClose}>
+      {list.map((h, i) => (
+        <div key={h.id} className="row" style={{ alignItems: 'flex-end' }}>
+          <label className="col" style={{ flex: 2, gap: 4 }}><span className="label">{t('habitName')}</span><input className="input" value={h.name} onChange={(e) => set(i, { name: e.target.value })} /></label>
+          {type === 'exercise' && <>
+            <label className="col" style={{ flex: 1, gap: 4 }}><span className="label">{t('habitTarget')}</span><input className="input" type="number" min={1} inputMode="numeric" value={h.target} onChange={(e) => set(i, { target: Number(e.target.value) })} /></label>
+            <label className="col" style={{ flex: 1, gap: 4 }}><span className="label">{t('habitUnit')}</span><input className="input" value={h.unit} onChange={(e) => set(i, { unit: e.target.value })} /></label>
+          </>}
+          <button className="btn btn-white btn-icon" aria-label={t('delete')} onClick={() => setList((l) => l.filter((_, j) => j !== i))}><Icon name="trash" size={18} /></button>
+        </div>
+      ))}
+      <button className="btn btn-outline" onClick={() => setList((l) => [...l, { id: newId(), type, name: '', target: 1, unit: type === 'exercise' ? (state.settings.lang === 'ko' ? '회' : 'reps') : '' }])}>
+        <Icon name="plus" size={16} /> {t('addHabit')}
+      </button>
+      <div className="row"><button className="btn btn-white" onClick={onClose}>{t('cancel')}</button><button className="btn btn-gold" style={{ flex: 1 }} onClick={save}>{t('save')}</button></div>
+    </Sheet>
+  );
+}

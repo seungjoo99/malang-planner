@@ -1,0 +1,189 @@
+import { useEffect, useState } from 'react';
+import { CATEGORY_COLOR, REWARD } from '../data/catalog';
+import { useStore } from '../data/store';
+import type { Item } from '../data/types';
+import { formatDay } from '../i18n';
+import { closeDay, completeTask, dayLog, isCarriedOver, liveStreak, openChest, progress, readyChests, taskCoins, todayTasks, toggleStep, undoTask } from '../logic/rewards';
+import { moodFor } from '../logic/reminders';
+import { ArtView, Character } from '../scene/Art';
+import { ItemSheet } from '../components/ItemSheet';
+import { Icon, Sheet, useFx } from '../components/ui';
+
+const CHEST_ICON: Record<number, string> = {
+  50: 'M8 1 A7 7 0 1 0 8 15 A7 7 0 1 0 8 1 Z',
+  80: 'M2 6 H14 V14 H2 Z M1 4 H15 V7 H1 Z',
+  100: 'M1 5 L4.5 8 L8 2 L11.5 8 L15 5 L13.5 14 H2.5 Z',
+};
+
+export function TodayScreen() {
+  const { state, update, t, today, season } = useStore();
+  const fx = useFx();
+  const p = state.profile!;
+  const tasks = todayTasks(state, today);
+  const pr = progress(state, today);
+  const ready = readyChests(state, today);
+  const log = dayLog(state, today);
+  const [sheet, setSheet] = useState<{ item?: Item } | null>(null);
+  const [making, setMaking] = useState<{ coins: number; key: number } | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [settle, setSettle] = useState(false);
+
+  const complete = (it: Item) => {
+    const { coins } = completeTask(state, it.id, today);
+    update((s) => completeTask(s, it.id, today).state);
+    setMaking({ coins, key: Date.now() });
+  };
+
+  const chest = (at: number, e: React.MouseEvent) => {
+    const r = openChest(state, today, at);
+    update((s) => openChest(s, today, at).state);
+    const label = t(`chest${at}` as never);
+    fx.toast(t('chestGot', { label, coins: r.coins, stars: r.stars ? t('chestStars', { n: r.stars }) : '' }));
+    fx.coinPop(`+${r.coins}`, e.clientX, e.clientY - 20);
+  };
+
+  const nextChest = REWARD.chests.find((c) => pr.pct < c.at);
+  const need = nextChest && pr.total ? Math.max(1, Math.ceil((nextChest.at / 100) * pr.total) - pr.done) : 0;
+  const cheer = pr.total === 0 ? t('cheerEmpty') : pr.done === pr.total ? t('cheerAll') : t('cheerLeft', { n: need });
+
+  return (
+    <div className="page-inner">
+      <div className="between" style={{ minHeight: 52 }}>
+        <div className="col" style={{ gap: 2 }}>
+          <h1 className="title" style={{ margin: 0, fontSize: 26 }}>{t('todayTitle')}</h1>
+          <span className="muted" style={{ fontSize: 14 }}>{formatDay(state.settings.lang, today)}</span>
+        </div>
+        <button className="btn btn-red btn-icon" aria-label={t('add')} onClick={() => setSheet({})}><Icon name="plus" stroke={3} /></button>
+      </div>
+
+      <div className="card col" style={{ gap: 12, borderRadius: 24 }}>
+        <div className="row" style={{ gap: 12 }}>
+          <Character species={p.species} outfit={p.outfit} mood={moodFor(state, today, new Date())} size={64} />
+          <div className="col" style={{ flex: 1, gap: 4 }}>
+            <span className="title" style={{ fontSize: 21 }}>{t('doneOf', { total: pr.total, done: pr.done })}</span>
+            <span className="muted" style={{ fontSize: 14 }}>{cheer}</span>
+          </div>
+        </div>
+        <div style={{ position: 'relative', height: 56, margin: '0 6px' }}>
+          <div className="bar" style={{ position: 'absolute', left: 0, right: 0, top: 9, height: 14 }}>
+            <div style={{ width: `${pr.pct}%`, background: 'var(--gold)' }} />
+          </div>
+          {REWARD.chests.map((c) => {
+            const got = log.chests.includes(c.at);
+            const can = ready.includes(c.at);
+            const label = t(`chest${c.at}` as never);
+            return (
+              <button key={c.at} disabled={!can} onClick={(e) => chest(c.at, e)} aria-label={can ? `${label} ${t('openChest')}` : label}
+                style={{ position: 'absolute', top: 0, left: `${c.at}%`, transform: `translateX(${c.at === 100 ? '-100%' : '-50%'})`, display: 'flex', flexDirection: 'column', alignItems: c.at === 100 ? 'flex-end' : 'center', gap: 2, background: 'none', border: 'none', padding: 0, cursor: can ? 'pointer' : 'default' }}>
+                <span style={{ width: 32, height: 32, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: got ? '#F2C14E' : can ? '#FFE08A' : '#fff', border: `2px solid ${got || can ? '#C9822A' : '#E6D6C0'}`, animation: can ? 'wiggle .25s ease-in-out infinite alternate' : undefined }}>
+                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d={CHEST_ICON[c.at]} fill={got || can ? '#4B3426' : '#B9A390'} /></svg>
+                </span>
+                <span style={{ fontSize: 12, whiteSpace: 'nowrap', color: can ? '#8A5310' : 'var(--choco2)', fontFamily: can ? 'var(--title)' : undefined }}>{can ? t('openChest') : `${c.at}%`}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="col" style={{ gap: 10 }}>
+        {tasks.length === 0 && (
+          <button className="card" onClick={() => setSheet({})} style={{ border: '2px dashed #E6D6C0', boxShadow: 'none', minHeight: 70, fontSize: 15 }}>
+            {t('noTasks')} · <span className="title">{t('add')} +</span>
+          </button>
+        )}
+        {tasks.map((it, i) => {
+          const cat = CATEGORY_COLOR[it.category];
+          const carried = isCarriedOver(it, today);
+          const expanded = open === it.id;
+          return (
+            <div key={it.id} className="col" style={{ gap: 0 }}>
+              <div className="order">
+                <button onClick={() => (it.steps.length ? setOpen(expanded ? null : it.id) : setSheet({ item: it }))} style={{ all: 'unset', flex: 1, display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, cursor: 'pointer' }}>
+                  <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                    <span className="title muted" style={{ fontSize: 12 }}>{t('orderNo', { n: i + 1 })}</span>
+                    <span className="tag" style={{ background: cat.bg, color: cat.fg }}>{t(`cat_${it.category}` as never)}</span>
+                    {carried && <span className="tag" style={{ background: '#FDEFD0', color: '#8A5310' }}>{t('regular')}</span>}
+                    {it.time && <span className="title muted" style={{ fontSize: 12 }}>{it.time}</span>}
+                    {!it.done && <span className="title" style={{ fontSize: 12, color: '#8A5310' }}>{t('coinsPlus', { n: taskCoins(it) })}</span>}
+                  </div>
+                  <span style={{ fontSize: 16, lineHeight: 1.3, color: it.done ? 'var(--choco2)' : 'var(--choco)', textDecoration: it.done ? 'line-through' : 'none', overflowWrap: 'anywhere' }}>{it.title}</span>
+                  {it.steps.length > 0 && (
+                    <div className="row" style={{ gap: 4 }}>
+                      {it.steps.map((s, j) => <span key={j} style={{ width: 18, height: 6, borderRadius: 3, background: s.done ? 'var(--mint)' : 'var(--line2)' }} />)}
+                      <span className="muted" style={{ fontSize: 12 }}>{it.steps.filter((s) => s.done).length}/{it.steps.length}</span>
+                    </div>
+                  )}
+                </button>
+                {it.done ? (
+                  <button className="stamp" onClick={() => update((s) => undoTask(s, it.id, today))} aria-label={t('undo')} title={t('undo')}>{t('doneStamp')}</button>
+                ) : (
+                  <button className="btn btn-gold" style={{ height: 44, fontSize: 16, padding: '0 14px', flex: 'none' }} onClick={() => complete(it)}>{t('doIt')}</button>
+                )}
+              </div>
+              {expanded && (
+                <div className="card col" style={{ margin: '-6px 10px 0', borderRadius: '0 0 16px 16px', padding: '14px 14px 10px', gap: 4 }}>
+                  {it.steps.map((s, j) => (
+                    <label key={j} className="row" style={{ minHeight: 40 }}>
+                      <input type="checkbox" checked={s.done} disabled={it.done} onChange={() => update((st) => toggleStep(st, it.id, j))} style={{ width: 22, height: 22, accentColor: '#5DBB9B' }} />
+                      <span style={{ textDecoration: s.done ? 'line-through' : 'none' }}>{s.title}</span>
+                    </label>
+                  ))}
+                  <button className="btn-link" style={{ alignSelf: 'flex-end' }} onClick={() => setSheet({ item: it })}>{t('edit')}</button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {tasks.length > 0 && (
+        <button className="btn btn-white" style={{ alignSelf: 'center', marginTop: 4 }} onClick={() => setSettle(true)}>
+          {log.closed ? t('closedToday') : t('closeShop')}
+        </button>
+      )}
+
+      {sheet && <ItemSheet initial={sheet.item} date={today} onClose={() => setSheet(null)} />}
+      {making && <MakeOverlay key={making.key} coins={making.coins} season={season} onDone={() => setMaking(null)} />}
+      {settle && (
+        <Sheet title={t('settleTitle')} onClose={() => setSettle(false)}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+            <Stat label={t('settleServed')} value={`${pr.done} / ${pr.total}`} />
+            <Stat label={t('settleCoins')} value={String(log.coinsEarned)} />
+            <Stat label={t('settleStars')} value={String(log.starsEarned)} />
+            <Stat label={t('settleStreak')} value={t('settleDays', { n: log.closed ? liveStreak(state, today) : liveStreakAfterClose(state, today) })} />
+          </div>
+          {pr.total - pr.done > 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>{t('settleLeft', { n: pr.total - pr.done })}</p>}
+          <button className="btn btn-gold" onClick={() => { update((s) => closeDay(s, today)); setSettle(false); }}>{log.closed ? t('close') : t('closeShop')}</button>
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
+function liveStreakAfterClose(s: ReturnType<typeof useStore>['state'], today: string) {
+  return closeDay(s, today).profile?.streak ?? 1;
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="card col" style={{ gap: 2, alignItems: 'center', padding: 12 }}>
+      <span className="muted" style={{ fontSize: 13 }}>{label}</span>
+      <span className="title" style={{ fontSize: 26 }}>{value}</span>
+    </div>
+  );
+}
+
+function MakeOverlay({ coins, season, onDone }: { coins: number; season: string; onDone: () => void }) {
+  const { state, t } = useStore();
+  useEffect(() => {
+    const id = window.setTimeout(onDone, state.settings.motion ? 4600 : 1600);
+    return () => window.clearTimeout(id);
+  }, [onDone, state.settings.motion]);
+  return (
+    <div className="overlay" style={{ alignItems: 'center' }} onClick={onDone} role="dialog" aria-label={t('made', { dessert: t(`dessert_${season}` as never) })}>
+      <div style={{ borderRadius: 32, boxShadow: '0 20px 50px rgba(75,52,38,.3)' }}>
+        <ArtView name="Make" lang={state.settings.lang} props={{ season, once: true, coin: coins }} override={{ dessert: t(`dessert_${season}` as never) }} />
+      </div>
+    </div>
+  );
+}

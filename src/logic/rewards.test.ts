@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { emptyState } from '../data/defaults';
+import type { AppState, Item } from '../data/types';
+import { logicalDay, addDays, ddayLabel } from './dates';
+import { closeDay, completeTask, levelOf, openChest, progress, readyChests, setHabit, todayTasks, undoTask } from './rewards';
+
+const D = '2026-12-20';
+function item(id: string, extra: Partial<Item> = {}): Item {
+  return { id, title: id, kind: 'task', category: 'study', date: D, steps: [], done: false, showDday: false, createdAt: 1, ...extra };
+}
+function base(items: Item[]): AppState {
+  const s = emptyState('ko');
+  return { ...s, items, profile: { name: 'a', shopName: 'b', species: 'cat', outfit: 'apron', stars: 0, coins: 0, streak: 0, lastClosedDate: null, createdAt: 0 } };
+}
+
+describe('dates', () => {
+  it('counts before 4 AM as the previous day', () => {
+    expect(logicalDay(new Date(2026, 11, 21, 3, 59))).toBe('2026-12-20');
+    expect(logicalDay(new Date(2026, 11, 21, 4, 0))).toBe('2026-12-21');
+  });
+  it('labels D-days', () => {
+    expect(ddayLabel(D, addDays(D, 3))).toBe('D-3');
+    expect(ddayLabel(D, D)).toBe('D-DAY');
+  });
+});
+
+describe('rewards', () => {
+  it('pays coins for a task and takes them back on undo', () => {
+    let s = base([item('a', { steps: [{ title: 'x', done: false }, { title: 'y', done: false }] })]);
+    const r = completeTask(s, 'a', D);
+    expect(r.coins).toBe(16);
+    s = r.state;
+    expect(s.profile!.coins).toBe(16);
+    s = undoTask(s, 'a', D);
+    expect(s.profile!.coins).toBe(0);
+    expect(s.dayLogs[D].paidCount).toBe(0);
+  });
+
+  it('opens each chest once and keeps it after undo', () => {
+    let s = base([item('a'), item('b')]);
+    s = completeTask(s, 'a', D).state;
+    expect(readyChests(s, D)).toEqual([50]);
+    s = openChest(s, D, 50).state;
+    expect(s.profile!.coins).toBe(30);
+    expect(openChest(s, D, 50).coins).toBe(0);
+    s = completeTask(s, 'b', D).state;
+    expect(readyChests(s, D)).toEqual([80, 100]);
+    s = openChest(s, D, 80).state;
+    s = openChest(s, D, 100).state;
+    expect(s.profile!.stars).toBe(3);
+    s = undoTask(s, 'b', D);
+    expect(s.dayLogs[D].chests).toEqual([50, 80, 100]);
+    expect(s.profile!.stars).toBe(3);
+  });
+
+  it('caps paid tasks per day', () => {
+    const items = Array.from({ length: 22 }, (_, i) => item('t' + i));
+    let s = base(items);
+    for (const it of items) s = completeTask(s, it.id, D).state;
+    expect(s.dayLogs[D].paidCount).toBe(20);
+    expect(s.profile!.coins).toBe(200);
+  });
+
+  it('carries unfinished tasks to the next day', () => {
+    const s = base([item('old', { date: addDays(D, -2) }), item('future', { date: addDays(D, 1) })]);
+    expect(todayTasks(s, D).map((x) => x.id)).toEqual(['old']);
+    expect(progress(s, D)).toEqual({ done: 0, total: 1, pct: 0 });
+  });
+
+  it('pays a habit once when the goal is reached', () => {
+    let s = base([]);
+    s = setHabit(s, 'h-squat', 3, D).state;
+    s = setHabit(s, 'h-squat', 3, D).state;
+    expect(s.profile!.coins).toBe(5);
+    s = setHabit(s, 'h-squat', 0, D).state;
+    expect(s.profile!.coins).toBe(0);
+  });
+
+  it('builds a streak from consecutive closed days', () => {
+    let s = base([]);
+    s = closeDay(s, addDays(D, -1));
+    s = closeDay(s, D);
+    s = closeDay(s, D);
+    expect(s.profile!.streak).toBe(2);
+    s = closeDay(s, addDays(D, 2));
+    expect(s.profile!.streak).toBe(1);
+  });
+
+  it('computes levels from stars', () => {
+    expect(levelOf(0).level).toBe(1);
+    expect(levelOf(15).level).toBe(3);
+    expect(levelOf(800).level).toBe(20);
+  });
+});
