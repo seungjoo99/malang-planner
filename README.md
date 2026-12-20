@@ -35,4 +35,6 @@ node scripts/import-design.mjs /path/to/design
 
 ## 배포
 
-`main`에 푸시하면 GitHub Actions가 테스트·빌드 후 GitHub Pages에 올려요.
+- **Vercel** (기본 주소): Vercel에서 이 레포를 Import하면 `main`에 푸시할 때마다 자동 배포돼요. 설정은 `vercel.json`.
+- **GitHub Pages** (보조): `main`에 푸시하면 GitHub Actions가 테스트·빌드 후 올려요.
+- Firebase를 쓰면 배포 주소(예: `malang-planner.vercel.app`)를 Firebase Authentication의 승인된 도메인에 넣어야 Google 로그인이 돼요.
