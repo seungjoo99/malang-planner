@@ -24,8 +24,8 @@ export function defaultHabits(lang: Lang): Habit[] {
 }
 
 export const DEFAULT_WIDGETS: WidgetCfg[] = [
-  { type: 'dday', visible: true },
   { type: 'schedule', visible: true },
+  { type: 'dday', visible: false },
   { type: 'summary', visible: true },
   { type: 'exercise', visible: true },
   { type: 'meal', visible: true },

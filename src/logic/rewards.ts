@@ -105,11 +105,16 @@ export function toggleStep(s: AppState, id: string, idx: number): AppState {
   };
 }
 
+/** With only one or two orders, a single box at 100% keeps the reward from popping all at once. */
+export function activeChests(total: number) {
+  return total < 3 ? REWARD.chests.filter((c) => c.at === 100) : REWARD.chests;
+}
+
 export function readyChests(s: AppState, day: string): number[] {
   const { pct, total } = progress(s, day);
   if (total === 0) return [];
   const opened = dayLog(s, day).chests;
-  return REWARD.chests.filter((c) => pct >= c.at && !opened.includes(c.at)).map((c) => c.at);
+  return activeChests(total).filter((c) => pct >= c.at && !opened.includes(c.at)).map((c) => c.at);
 }
 
 export function openChest(s: AppState, day: string, at: number): { state: AppState; coins: number; stars: number } {

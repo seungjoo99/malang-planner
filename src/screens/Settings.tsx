@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
-import { DEX_STARS, OUTFITS, SEASONS, SPECIES } from '../data/catalog';
+import { OUTFITS, SEASONS, SPECIES } from '../data/catalog';
 import { useStore } from '../data/store';
 import type { Lang, Profile } from '../data/types';
 import { normalize } from '../data/defaults';
 import { Character } from '../scene/Art';
 import { levelOf } from '../logic/rewards';
-import { Sheet, StarIcon, useFx } from '../components/ui';
+import { Sheet, useFx } from '../components/ui';
 
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const { state, update, replace, t, season, auth, signIn, signOut, resetAll } = useStore();
@@ -63,10 +63,10 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 
       <div className="card col" style={{ gap: 10 }}>
         <h3>{t('character')}</h3>
-        <div className="hscroll">
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
           {SPECIES.map((s) => (
             <button key={s.id} aria-label={t(`sp_${s.id}` as never)} aria-pressed={p.species === s.id} onClick={() => setProfile({ species: s.id })}
-              style={{ flex: 'none', width: 56, height: 62, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 14, background: 'var(--cream)', border: `2.5px solid ${p.species === s.id ? 'var(--gold)' : 'transparent'}` }}>
+              style={{ height: 62, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 14, background: 'var(--cream)', border: `2.5px solid ${p.species === s.id ? 'var(--gold)' : 'transparent'}` }}>
               <Character species={s.id} outfit={p.outfit} size={44} />
             </button>
           ))}
@@ -128,21 +128,6 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           <button className="btn btn-outline" onClick={() => fileRef.current?.click()}>{t('importJson')}</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importJson(f); e.target.value = ''; }} />
         </Row>
-      </div>
-
-      <div className="card col" style={{ gap: 10 }}>
-        <h3>{t('dex')}</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
-          {DEX_STARS.map((n) => {
-            const date = state.dex[String(n)];
-            return (
-              <div key={n} style={{ aspectRatio: '3 / 4', borderRadius: 14, background: date ? '#FDE7B8' : 'var(--line2)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, padding: 4, textAlign: 'center' }}>
-                <span className="title" style={{ fontSize: date ? 20 : 22, color: date ? '#8A5310' : '#B9A390' }}>{date ? <StarIcon size={22} /> : '???'}</span>
-                <span style={{ fontSize: 11, color: 'var(--choco2)' }}>{date ? t('dexOpened', { date: date.slice(5).replace('-', '/') }) : t('dexLocked', { n })}</span>
-              </div>
-            );
-          })}
-        </div>
       </div>
 
       <div className="col" style={{ alignItems: 'center' }}>

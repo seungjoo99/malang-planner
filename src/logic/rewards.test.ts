@@ -37,20 +37,31 @@ describe('rewards', () => {
   });
 
   it('opens each chest once and keeps it after undo', () => {
-    let s = base([item('a'), item('b')]);
+    let s = base([item('a'), item('b'), item('c'), item('d')]);
     s = completeTask(s, 'a', D).state;
+    expect(readyChests(s, D)).toEqual([]);
+    s = completeTask(s, 'b', D).state;
     expect(readyChests(s, D)).toEqual([50]);
     s = openChest(s, D, 50).state;
-    expect(s.profile!.coins).toBe(30);
+    expect(s.profile!.coins).toBe(40);
     expect(openChest(s, D, 50).coins).toBe(0);
-    s = completeTask(s, 'b', D).state;
+    s = completeTask(s, 'c', D).state;
+    s = completeTask(s, 'd', D).state;
     expect(readyChests(s, D)).toEqual([80, 100]);
     s = openChest(s, D, 80).state;
     s = openChest(s, D, 100).state;
     expect(s.profile!.stars).toBe(3);
-    s = undoTask(s, 'b', D);
+    s = undoTask(s, 'd', D);
     expect(s.dayLogs[D].chests).toEqual([50, 80, 100]);
     expect(s.profile!.stars).toBe(3);
+  });
+
+  it('uses a single 100% box when there are fewer than three orders', () => {
+    let s = base([item('a'), item('b')]);
+    s = completeTask(s, 'a', D).state;
+    expect(readyChests(s, D)).toEqual([]);
+    s = completeTask(s, 'b', D).state;
+    expect(readyChests(s, D)).toEqual([100]);
   });
 
   it('caps paid tasks per day', () => {

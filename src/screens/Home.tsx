@@ -6,7 +6,7 @@ import type { Habit, HabitType, WidgetCfg, WidgetType } from '../data/types';
 import { daysBetween, ddayLabel } from '../logic/dates';
 import { moodFor, reminderLines } from '../logic/reminders';
 import { levelOf, liveStreak, progress, setHabit, todayTasks } from '../logic/rewards';
-import { ArtView, seasonAt, useSeasonCycle } from '../scene/Art';
+import { ArtView } from '../scene/Art';
 import { CoinIcon, Icon, Sheet, StarIcon, useFx, useLongPress, useWidth } from '../components/ui';
 import { formatDay } from '../i18n';
 
@@ -25,7 +25,7 @@ export function StatusBar() {
         <span className="title" style={{ fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {p.name} · {p.shopName}
         </span>
-        <div className="bar" style={{ height: 10 }} title={lv.toNext ? t('toNextLevel', { n: lv.toNext }) : t('maxLevel')}>
+        <div className="bar" style={{ height: 10, background: '#EAD9C2' }} title={lv.toNext ? t('toNextLevel', { n: lv.toNext }) : t('maxLevel')}>
           <div style={{ width: `${Math.round(lv.frac * 100)}%`, background: 'var(--mint)' }} />
         </div>
         <span className="muted" style={{ fontSize: 12 }}>
@@ -34,8 +34,8 @@ export function StatusBar() {
         </span>
       </div>
       <div className="col" style={{ gap: 4, alignItems: 'flex-end' }}>
-        <span className="pill" aria-label={`${t('coins')} ${p.coins}`}><CoinIcon />{p.coins.toLocaleString()}</span>
-        <span className="pill" aria-label={`${t('stars')} ${p.stars}`}><StarIcon />{p.stars}</span>
+        <span className="pill hud" aria-label={`${t('coins')} ${p.coins}`}><CoinIcon size={22} /><span key={p.coins} className="bump">{p.coins.toLocaleString()}</span></span>
+        <span className="pill hud" aria-label={`${t('stars')} ${p.stars}`}><StarIcon size={22} /><span key={p.stars} className="bump">{p.stars}</span></span>
       </div>
     </div>
   );
@@ -55,10 +55,8 @@ export function ShopStage({ compact = false }: { compact?: boolean }) {
   const line = lines.length ? lines[idx % lines.length] : null;
   const pr = progress(state, today);
   const desserts = Math.min(5, pr.done);
-  const size = Math.min(w, compact ? 420 : 560);
+  const size = Math.min(w < 600 ? Math.round(w * 0.86) : w, compact ? 420 : 560);
   const [hop, setHop] = useState(false);
-  const si = useSeasonCycle(true, state.settings.motion, season);
-  const shown = state.settings.motion ? seasonAt(si) : season;
 
   return (
     <div ref={ref} style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
@@ -82,9 +80,8 @@ export function ShopStage({ compact = false }: { compact?: boolean }) {
           <ArtView
             name="Shop"
             lang={state.settings.lang}
-            props={{ species: p.species, outfit: p.outfit, mood: moodFor(state, today, now), season: state.settings.motion ? 'cycle' : season, progress: desserts, size, shopName: p.shopName }}
-            state={{ si }}
-            override={{ sign: t(`dessert_${shown}`), seasonName: t(`season_${shown}`) }}
+            props={{ species: p.species, outfit: p.outfit, mood: moodFor(state, today, now), season, progress: desserts, size, shopName: p.shopName }}
+            override={{ sign: t(`short_${season}`), seasonName: t(`season_${season}`) }}
           />
         </div>
       )}
@@ -124,7 +121,7 @@ function upcomingDdays(items: ReturnType<typeof useStore>['state']['items'], tod
     .sort((a, b) => a.n - b.n);
 }
 
-export function HomeScreen({ goTo }: { goTo: (i: number) => void }) {
+export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
   const { state, update, t, today } = useStore();
   const [editing, setEditing] = useState(false);
   const [habitEdit, setHabitEdit] = useState<HabitType | null>(null);
@@ -150,9 +147,12 @@ export function HomeScreen({ goTo }: { goTo: (i: number) => void }) {
 
   return (
     <div className="page-inner">
+      <div className="home-left">
       <StatusBar />
       <ShopStage />
       <DdayStrip />
+      </div>
+      <div className="home-right">
       <div className="between" style={{ minHeight: 24 }}>
         <span className="muted" style={{ fontSize: 12 }}>{editing ? t('editWidgets') : t('longPressHint')}</span>
         {editing && <button className="btn btn-gold" style={{ height: 36, fontSize: 15 }} onClick={() => setEditing(false)}>{t('widgetsDone')}</button>}
@@ -167,7 +167,7 @@ export function HomeScreen({ goTo }: { goTo: (i: number) => void }) {
           >
             {w.type === 'schedule' && <ScheduleWidget />}
             {w.type === 'dday' && <DdayWidget />}
-            {w.type === 'summary' && <SummaryWidget onOpen={() => !editing && goTo(1)} />}
+            {w.type === 'summary' && <SummaryWidget onOpen={() => !editing && goTo('today')} />}
             {w.type === 'exercise' && <HabitWidget type="exercise" />}
             {w.type === 'meal' && <HabitWidget type="meal" />}
             {w.type === 'water' && <WaterWidget />}
@@ -183,6 +183,7 @@ export function HomeScreen({ goTo }: { goTo: (i: number) => void }) {
           ))}
         </div>
       )}
+      </div>
       {habitEdit && <HabitEditor type={habitEdit} onClose={() => setHabitEdit(null)} />}
       <span className="sr-only">{formatDay(state.settings.lang, today)}</span>
     </div>
@@ -207,7 +208,7 @@ function WidgetShell(p: {
     >
       <div style={{ pointerEvents: p.editing ? 'none' : undefined }}>{p.children}</div>
       {p.editing && (
-        <div className="row" style={{ position: 'absolute', top: -12, right: 8, gap: 4 }}>
+        <div className="row" style={{ position: 'absolute', top: -18, right: 8, gap: 6, zIndex: 2 }}>
           {p.onEditHabits && <button className="btn btn-gold" style={{ height: 30, fontSize: 13, padding: '0 10px', borderRadius: 10 }} onClick={p.onEditHabits}>{t('editHabits')}</button>}
           {p.onUp && <MiniBtn label={t('moveUp')} icon="up" onClick={p.onUp} />}
           {p.onDown && <MiniBtn label={t('moveDown')} icon="down" onClick={p.onDown} />}
@@ -221,7 +222,7 @@ function WidgetShell(p: {
 function MiniBtn({ label, icon, onClick, danger }: { label: string; icon: 'up' | 'down' | 'close'; onClick: () => void; danger?: boolean }) {
   return (
     <button aria-label={label} title={label} onClick={onClick}
-      style={{ width: 32, height: 32, borderRadius: 10, border: 'none', background: danger ? '#C9442F' : '#fff', color: danger ? '#fff' : 'var(--choco)', boxShadow: '0 2px 0 rgba(75,52,38,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      style={{ width: 40, height: 40, borderRadius: 12, border: 'none', background: danger ? '#C9442F' : '#fff', color: danger ? '#fff' : 'var(--choco)', boxShadow: '0 2px 0 rgba(75,52,38,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={icon} size={16} stroke={2.6} />
     </button>
   );

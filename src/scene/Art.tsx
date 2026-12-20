@@ -8,6 +8,8 @@ const EN_TEXT: [string, string][] = [
   ['노릇노릇 굽는 중…', 'Baking until golden…'],
   [' 완성!', ' ready!'],
   [' 코인', ' coins'],
+  ['가게<span', 'shop<span'],
+  ['오늘의 메뉴 · ', "Today's menu · "],
 ];
 
 function localize(html: string, lang: Lang): string {

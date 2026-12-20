@@ -3,9 +3,11 @@ import { CATEGORY_COLOR, REWARD } from '../data/catalog';
 import { useStore } from '../data/store';
 import type { Item } from '../data/types';
 import { formatDay } from '../i18n';
-import { closeDay, completeTask, dayLog, isCarriedOver, liveStreak, openChest, progress, readyChests, taskCoins, todayTasks, toggleStep, undoTask } from '../logic/rewards';
+import { activeChests, closeDay, completeTask, dayLog, isCarriedOver, liveStreak, openChest, progress, readyChests, taskCoins, todayTasks, toggleStep, undoTask } from '../logic/rewards';
 import { moodFor } from '../logic/reminders';
 import { ArtView, Character } from '../scene/Art';
+import { Dessert } from '../scene/Dessert';
+import type { Species } from '../data/types';
 import { ItemSheet } from '../components/ItemSheet';
 import { Icon, Sheet, useFx } from '../components/ui';
 
@@ -31,6 +33,7 @@ export function TodayScreen() {
   const complete = (it: Item) => {
     const { coins } = completeTask(state, it.id, today);
     update((s) => completeTask(s, it.id, today).state);
+    navigator.vibrate?.([20, 40, 30]);
     setMaking({ coins, key: Date.now() });
   };
 
@@ -43,7 +46,8 @@ export function TodayScreen() {
   };
 
   const firstTodo = tasks.find((x) => !x.done)?.id;
-  const nextChest = REWARD.chests.find((c) => pr.pct < c.at);
+  const chests = activeChests(pr.total);
+  const nextChest = chests.find((c) => pr.pct < c.at);
   const need = nextChest && pr.total ? Math.max(1, Math.ceil((nextChest.at / 100) * pr.total) - pr.done) : 0;
   const cheer = pr.total === 0 ? t('cheerEmpty') : pr.done === pr.total ? t('cheerAll') : t('cheerLeft', { n: need });
 
@@ -69,7 +73,7 @@ export function TodayScreen() {
           <div className="bar" style={{ position: 'absolute', left: 0, right: 0, top: 9, height: 14 }}>
             <div style={{ width: `${pr.pct}%`, background: 'var(--gold)' }} />
           </div>
-          {REWARD.chests.map((c) => {
+          {chests.map((c) => {
             const got = log.chests.includes(c.at);
             const can = ready.includes(c.at);
             const label = t(`chest${c.at}` as never);
@@ -118,7 +122,7 @@ export function TodayScreen() {
                 {it.done ? (
                   <button className="stamp" onClick={() => update((s) => undoTask(s, it.id, today))} aria-label={t('undo')} title={t('undo')}>{t('doneStamp')}</button>
                 ) : (
-                  <button className={`btn btn-gold${it.id === firstTodo ? ' ml-pulse' : ''}`} style={{ height: 44, fontSize: 16, padding: '0 14px', flex: 'none' }} onClick={() => complete(it)}>{t('doIt')}</button>
+                  <button className={`btn btn-gold${it.id === firstTodo ? ' hint-pulse' : ''}`} style={{ height: 44, fontSize: 16, padding: '0 14px', flex: 'none' }} onClick={() => complete(it)}>{t('doIt')}</button>
                 )}
               </div>
               {expanded && (
@@ -136,6 +140,8 @@ export function TodayScreen() {
           );
         })}
       </div>
+
+      <Showcase done={pr.done} waiting={pr.total - pr.done} />
 
       {tasks.length > 0 && (
         <button className="btn btn-white" style={{ alignSelf: 'center', marginTop: 4 }} onClick={() => setSettle(true)}>
@@ -181,10 +187,46 @@ function MakeOverlay({ coins, season, onDone }: { coins: number; season: string;
     return () => window.clearTimeout(id);
   }, [onDone, state.settings.motion]);
   return (
-    <div className="overlay" style={{ alignItems: 'center' }} onClick={onDone} role="dialog" aria-label={t('made', { dessert: t(`dessert_${season}` as never) })}>
-      <div style={{ borderRadius: 32, boxShadow: '0 20px 50px rgba(75,52,38,.3)' }}>
-        <ArtView name="Make" lang={state.settings.lang} props={{ season, once: true, coin: coins }} override={{ dessert: t(`dessert_${season}` as never) }} />
+    <div className="overlay make-overlay" onClick={onDone} role="dialog" aria-label={t('made', { dessert: t(`short_${season}` as never) })}>
+      <div className="make-stage">
+        <div style={{ borderRadius: 32, boxShadow: '0 20px 50px rgba(75,52,38,.3)', overflow: 'hidden' }}>
+          <ArtView name="Make" lang={state.settings.lang} props={{ season, once: true, coin: coins }} override={{ dessert: t(`short_${season}` as never) }} />
+        </div>
+        <div className="make-chef ml-breath"><Character species={state.profile!.species} outfit={state.profile!.outfit} mood="happy" size={120} /></div>
+        {coins > 0 && [0, 1, 2, 3].map((i) => <span key={i} className="make-coin" style={{ left: `${30 + i * 14}%`, animationDelay: `${3.3 + i * 0.12}s` }} aria-hidden="true" />)}
       </div>
+    </div>
+  );
+}
+
+const CUSTOMERS: Species[] = ['rabbit', 'dog', 'hamster', 'bear', 'penguin', 'cat', 'female', 'male'];
+
+function Showcase({ done, waiting }: { done: number; waiting: number }) {
+  const { t, season, state } = useStore();
+  const mine = state.profile!.species;
+  const guests = CUSTOMERS.filter((c) => c !== mine);
+  return (
+    <div className="card col" style={{ gap: 10, borderRadius: 24 }}>
+      <div className="between">
+        <h3>{t('showcase')}</h3>
+        <span className="title" style={{ fontSize: 15, color: '#8A5310' }}>× {done}</span>
+      </div>
+      <div style={{ minHeight: 64, borderRadius: 16, background: 'linear-gradient(180deg,#FFF7EA,#F6E3C8)', boxShadow: 'inset 0 -6px 0 #E9D3B6', padding: '8px 10px 14px', display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'flex-end' }}>
+        {done === 0 && <span className="muted" style={{ fontSize: 13, alignSelf: 'center' }}>{t('showcaseEmpty', { dessert: t(`short_${season}` as never) })}</span>}
+        {Array.from({ length: Math.min(done, 24) }, (_, i) => <span key={i} className="pop-in" style={{ animationDelay: `${i * 0.04}s` }}><Dessert season={season} size={40} /></span>)}
+      </div>
+      {waiting > 0 && (
+        <>
+          <span className="muted" style={{ fontSize: 13 }}>{t('waiting', { n: waiting })}</span>
+          <div className="row" style={{ gap: 0, alignItems: 'flex-end', overflow: 'hidden' }}>
+            {Array.from({ length: Math.min(waiting, 6) }, (_, i) => (
+              <div key={i} className="ml-breath" style={{ marginRight: -6, animationDelay: `${-i * 0.4}s` }}>
+                <Character species={guests[i % guests.length]} outfit={(['casual', 'school', 'sport', 'pajama'] as const)[i % 4]} size={52} />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

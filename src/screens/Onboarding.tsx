@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { OUTFITS, SPECIES } from '../data/catalog';
 import { useStore } from '../data/store';
 import type { Outfit, Species } from '../data/types';
-import { ArtView, Character, seasonAt, useSeasonCycle } from '../scene/Art';
+import { ArtView, Character } from '../scene/Art';
 import { useWidth } from '../components/ui';
 import { emptyState } from '../data/defaults';
 
@@ -20,9 +20,9 @@ export function Onboarding() {
   const lang = state.settings.lang;
 
   const nick = name.trim() || (lang === 'ko' ? '나' : 'Me');
-  const shop = shopTouched ? shopName : t('obShopDefault', { name: nick });
-  const stepIdx = needLogin ? step : step - 1;
-  const stepCount = needLogin ? 3 : 2;
+  const shop = shopTouched ? shopName : name.trim() ? t('obShopDefault', { name: name.trim() }) : '';
+  const stepIdx = Math.max(0, step - 1);
+  const stepCount = 2;
   const effectiveStep = !needLogin && step === 0 ? 1 : step;
 
   const finish = () => {
@@ -37,13 +37,11 @@ export function Onboarding() {
 
   const setLang = (l: 'ko' | 'en') => update((s) => ({ ...s, settings: { ...s.settings, lang: l } }));
   const sceneSize = Math.min(sceneW || 340, 420);
-  const si = useSeasonCycle(true, state.settings.motion, season);
-  const cycling = effectiveStep === 0 && state.settings.motion;
-  const shown = cycling ? seasonAt(si) : season;
+
 
   return (
     <div className="page" style={{ width: '100%', position: 'absolute', inset: 0 }}>
-      <div className="page-inner" style={{ minHeight: '100%', paddingBottom: 'calc(24px + var(--safe-b))' }}>
+      <div className="page-inner onboard" style={{ minHeight: '100%', paddingBottom: 'calc(24px + var(--safe-b))' }}>
         <div className="col" style={{ gap: 6 }}>
           <div className="between">
             <span className="title" style={{ fontSize: 14, color: 'var(--red)' }}>{t('obWelcome')}</span>
@@ -52,10 +50,10 @@ export function Onboarding() {
                 <button aria-pressed={lang === 'ko'} onClick={() => setLang('ko')} style={{ minHeight: 28, fontSize: 13 }}>한국어</button>
                 <button aria-pressed={lang === 'en'} onClick={() => setLang('en')} style={{ minHeight: 28, fontSize: 13 }}>EN</button>
               </div>
-              <span className="title muted" style={{ fontSize: 14 }}>{stepIdx + 1} / {stepCount}</span>
+              {effectiveStep > 0 && <span className="title muted" style={{ fontSize: 14 }}>{stepIdx + 1} / {stepCount}</span>}
             </div>
           </div>
-          <div className="bar" style={{ height: 8 }}><div style={{ width: `${((stepIdx + 1) * 100) / stepCount}%`, background: 'var(--gold)' }} /></div>
+          <div className="bar" style={{ height: 8 }}><div style={{ width: `${effectiveStep === 0 ? 8 : ((stepIdx + 1) * 100) / stepCount}%`, background: 'var(--gold)' }} /></div>
           <h1 className="title" style={{ margin: '4px 0 0', fontSize: 28 }}>
             {effectiveStep === 0 ? t('obTitleLogin') : effectiveStep === 1 ? t('obTitleName') : t('obTitleChar', { name: nick })}
           </h1>
@@ -71,15 +69,14 @@ export function Onboarding() {
             <ArtView
               name="Shop"
               lang={lang}
-              props={{ species, outfit, mood: 'happy', season: cycling ? 'cycle' : season, progress: effectiveStep === 0 ? 5 : effectiveStep === 1 ? 2 : 4, size: effectiveStep === 2 ? Math.round(sceneSize * 0.8) : sceneSize, shopName: effectiveStep === 0 ? t('appName') : shop }}
-              state={{ si }}
-              override={{ sign: t(`dessert_${shown}`), seasonName: t(`season_${shown}`) }}
+              props={{ species, outfit, mood: 'happy', season, progress: effectiveStep === 0 ? 5 : effectiveStep === 1 ? 2 : 4, size: effectiveStep === 2 ? Math.round(sceneSize * 0.8) : sceneSize, shopName: effectiveStep === 0 ? t('appName') : shop || t('appName') }}
+              override={{ sign: t(`short_${season}`), seasonName: t(`season_${season}`) }}
             />
           )}
         </div>
 
         {effectiveStep === 0 && (
-          <div className="col" style={{ gap: 12, marginTop: 'auto' }}>
+          <div className="card col" style={{ gap: 12, marginTop: 'auto', background: 'rgba(255,247,234,.97)' }}>
             <button className="btn btn-white" style={{ height: 54, border: '2px solid #E6D6C0', boxShadow: 'none' }} onClick={signIn} disabled={!auth.cloud}>
               <GoogleG /> {t('obGoogle')}
             </button>
@@ -91,7 +88,7 @@ export function Onboarding() {
         )}
 
         {effectiveStep === 1 && (
-          <div className="col" style={{ gap: 14, marginTop: 'auto' }}>
+          <div className="card col" style={{ gap: 14, marginTop: 'auto', background: 'rgba(255,247,234,.97)' }}>
             <label className="col" style={{ gap: 6 }}>
               <span className="label">{t('obNickname')}</span>
               <input className="input" value={name} maxLength={10} placeholder={t('obNickPh')} onChange={(e) => setName(e.target.value)} autoFocus style={{ borderColor: 'var(--gold)', background: '#fff' }} />
@@ -99,7 +96,7 @@ export function Onboarding() {
             </label>
             <label className="col" style={{ gap: 6 }}>
               <span className="label">{t('obShopName')}</span>
-              <input className="input" value={shop} maxLength={16} onChange={(e) => { setShopTouched(true); setShopName(e.target.value); }} style={{ background: '#fff' }} />
+              <input className="input" value={shop} maxLength={16} placeholder={t('obShopDefault', { name: lang === 'ko' ? '○○' : 'Your' }).replace("Your's", 'Your')} onChange={(e) => { setShopTouched(true); setShopName(e.target.value); }} style={{ background: '#fff' }} />
             </label>
             <div className="row">
               {needLogin && <button className="btn btn-white" onClick={() => setStep(0)}>{t('back')}</button>}
@@ -109,7 +106,7 @@ export function Onboarding() {
         )}
 
         {effectiveStep === 2 && (
-          <div className="col" style={{ gap: 12 }}>
+          <div className="card col" style={{ gap: 12, background: 'rgba(255,247,234,.97)' }}>
             <div className="seg" role="tablist">
               <button role="tab" aria-pressed={tab === 'species'} aria-selected={tab === 'species'} onClick={() => setTab('species')}>{t('obTabChar')}</button>
               <button role="tab" aria-pressed={tab === 'outfit'} aria-selected={tab === 'outfit'} onClick={() => setTab('outfit')}>{t('obTabOutfit')}</button>
@@ -128,7 +125,7 @@ export function Onboarding() {
                     <span className="title" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
                       {t(tab === 'species' ? (`sp_${o.id}` as never) : (`of_${o.id}` as never))}
                     </span>
-                    {o.rec && <span style={{ position: 'absolute', top: 5, right: 5, width: 8, height: 8, borderRadius: '50%', background: 'var(--gold)' }} />}
+                    {o.rec && <span style={{ position: 'absolute', top: 3, right: 3, fontSize: 10, padding: '1px 5px', borderRadius: 999, background: '#FDE7B8', color: '#7A4A12' }}>{t('rec')}</span>}
                   </button>
                 );
               })}

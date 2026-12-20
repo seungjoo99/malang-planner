@@ -15,6 +15,7 @@ export const ko = {
   // seasons & desserts
   season_spring: '봄', season_summer: '여름', season_fall: '가을', season_winter: '겨울',
   dessert_spring: '딸기 케이크', dessert_summer: '아이스크림콘', dessert_fall: '밤 몽블랑', dessert_winter: '붕어빵',
+  short_spring: '딸기 케이크', short_summer: '아이스크림', short_fall: '밤 몽블랑', short_winter: '붕어빵',
   steps_spring: '시트 굽기|생크림 바르기|딸기 올리기|포장',
   steps_summer: '콘 굽기|아이스크림 담기|토핑 뿌리기|포장',
   steps_fall: '타르트 굽기|밤 크림 짜기|슈가 파우더|포장',
@@ -37,7 +38,7 @@ export const ko = {
   obTitleChar: '{name}의 캐릭터 고르기',
   obTabChar: '캐릭터',
   obTabOutfit: '의상',
-  obRecNote: '점 표시는 추천 · 나중에 설정에서 언제든 바꿀 수 있어요',
+  obRecNote: '추천 표시는 제가 더한 캐릭터·의상 · 나중에 설정에서 언제든 바꿀 수 있어요',
   obShopName: '가게 이름',
   obShopDefault: '{name}네 디저트',
   obOpen: '{name}의 가게 열기!',
@@ -144,6 +145,25 @@ export const ko = {
   levelUp: '레벨 {n} 달성!',
   loading: '가게 문 여는 중…',
   carried: '어제 못 한 주문',
+  // cross navigation & new screens
+  tabCloset: '옷장·도감',
+  tabRecords: '기록',
+  closetTitle: '옷장',
+  closetHint: '캐릭터와 의상을 바꾸면 가게에 바로 보여요',
+  recordsTitle: '나의 영업 기록',
+  thisWeek: '이번 주',
+  servedPerDay: '하루에 처리한 주문',
+  totalServed: '지금까지 처리한 주문',
+  totalCoins: '지금까지 번 코인',
+  bestStreak: '연속 영업',
+  levelNow: '현재 레벨',
+  swipeHint: '옆이나 위아래로 밀어서 화면을 옮겨요',
+  goto: '{name}(으)로 가기',
+  showcase: '오늘의 진열대',
+  showcaseEmpty: '해낸 주문만큼 {dessert}이(가) 진열돼요',
+  waiting: '기다리는 손님 {n}명',
+  weekStamps: '이번 주 영업 도장',
+  upcomingDdays: '다가오는 D-day',
 };
 
 export type Dict = typeof ko;
