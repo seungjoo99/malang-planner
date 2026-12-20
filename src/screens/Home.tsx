@@ -8,6 +8,7 @@ import { moodFor, reminderLines } from '../logic/reminders';
 import { levelOf, liveStreak, progress, setHabit, todayTasks } from '../logic/rewards';
 import { needsTriage, openDeadlines } from '../logic/planner';
 import { TriageSheet } from '../components/Triage';
+import { CaffeineWidget, CounterEditor, CounterWidget, FocusWidget, GOAL_WIDGETS, GoalEditor, MedsEditor, MedsWidget, MoodWidget, NoteWidget, PapersWidget, QuestionsWidget, RotationWidget, SleepWidget, StreakWidget, WidgetLibrary } from './Widgets';
 import { SHOP } from '../data/catalog';
 import { PixelShop } from '../scene/Pixel';
 import { CoinIcon, Icon, Sheet, StarIcon, useFx, useLongPress, useWidth } from '../components/ui';
@@ -134,21 +135,25 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
   const [habitEdit, setHabitEdit] = useState<HabitType | null>(null);
   const widgets = state.widgets;
   const visible = widgets.filter((w) => w.visible);
-  const hidden = widgets.filter((w) => !w.visible);
+  const [lib, setLib] = useState(false);
+  const [goalEdit, setGoalEdit] = useState<WidgetType | null>(null);
+  const [medsEdit, setMedsEdit] = useState(false);
+  const [counterEdit, setCounterEdit] = useState<string | null>(null);
+  const keyOf = (w: WidgetCfg) => w.id ?? w.type;
 
-  const move = (type: WidgetType, dir: -1 | 1) =>
+  const move = (key: string, dir: -1 | 1) =>
     update((s) => {
       const vis = s.widgets.filter((w) => w.visible);
-      const i = vis.findIndex((w) => w.type === type);
+      const i = vis.findIndex((w) => keyOf(w) === key);
       const j = i + dir;
       if (j < 0 || j >= vis.length) return s;
       [vis[i], vis[j]] = [vis[j], vis[i]];
       return { ...s, widgets: [...vis, ...s.widgets.filter((w) => !w.visible)] };
     });
-  const setVisible = (type: WidgetType, v: boolean) =>
+  const setVisible = (cfg: WidgetCfg, v: boolean) =>
     update((s) => {
-      const rest = s.widgets.filter((w) => w.type !== type);
-      const me: WidgetCfg = { type, visible: v };
+      const rest = s.widgets.filter((w) => keyOf(w) !== keyOf(cfg));
+      const me: WidgetCfg = { ...cfg, visible: v };
       return { ...s, widgets: v ? [...rest.filter((w) => w.visible), me, ...rest.filter((w) => !w.visible)] : [...rest, me] };
     });
 
@@ -161,17 +166,21 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
       </div>
       <div className="home-right">
       <div className="between" style={{ minHeight: 24 }}>
-        <span className="muted" style={{ fontSize: 12 }}>{editing ? t('editWidgets') : t('longPressHint')}</span>
+        <span className="muted" style={{ fontSize: 13 }}>{editing ? t('editWidgets') : t('longPressHint')}</span>
         {editing ? <button className="btn btn-gold" style={{ height: 36, fontSize: 15 }} onClick={() => setEditing(false)}>{t('widgetsDone')}</button>
           : <button className="btn btn-outline" style={{ height: 34, fontSize: 14 }} onClick={() => setEditing(true)}>{t('edit')}</button>}
       </div>
       <div className={`widgets${editing ? ' editing' : ''}`}>
         {visible.map((w, i) => (
-          <WidgetShell key={w.type} type={w.type} editing={editing} onLong={() => setEditing(true)}
-            onUp={i > 0 ? () => move(w.type, -1) : undefined}
-            onDown={i < visible.length - 1 ? () => move(w.type, 1) : undefined}
-            onHide={() => setVisible(w.type, false)}
-            onEditHabits={w.type === 'exercise' || w.type === 'meal' ? () => setHabitEdit(w.type as HabitType) : undefined}
+          <WidgetShell key={keyOf(w)} type={w.type} editing={editing} onLong={() => setEditing(true)}
+            onUp={i > 0 ? () => move(keyOf(w), -1) : undefined}
+            onDown={i < visible.length - 1 ? () => move(keyOf(w), 1) : undefined}
+            onHide={() => setVisible(w, false)}
+            onEditHabits={w.type === 'exercise' || w.type === 'meal' ? () => setHabitEdit(w.type as HabitType)
+              : GOAL_WIDGETS.includes(w.type) ? () => setGoalEdit(w.type)
+              : w.type === 'meds' ? () => setMedsEdit(true)
+              : w.type === 'counter' && w.id ? () => setCounterEdit(w.id!) : undefined}
+            editLabel={w.type === 'exercise' || w.type === 'meal' || w.type === 'meds' || w.type === 'counter' ? t('editHabits') : w.type === 'caffeine' ? t('limitTitle') : t('goalTitle')}
           >
             {w.type === 'schedule' && <ScheduleWidget />}
             {w.type === 'dday' && <DdayWidget />}
@@ -179,18 +188,27 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
             {w.type === 'exercise' && <HabitWidget type="exercise" />}
             {w.type === 'meal' && <HabitWidget type="meal" />}
             {w.type === 'water' && <WaterWidget />}
+            {w.type === 'sleep' && <SleepWidget />}
+            {w.type === 'caffeine' && <CaffeineWidget />}
+            {w.type === 'focus' && <FocusWidget onOpen={() => !editing && goTo('kitchen')} />}
+            {w.type === 'mood' && <MoodWidget />}
+            {w.type === 'meds' && <MedsWidget />}
+            {w.type === 'questions' && <QuestionsWidget />}
+            {w.type === 'papers' && <PapersWidget />}
+            {w.type === 'rotation' && <RotationWidget onOpen={() => !editing && goTo('calendar')} />}
+            {w.type === 'streak' && <StreakWidget />}
+            {w.type === 'note' && <NoteWidget />}
+            {w.type === 'counter' && w.id && <CounterWidget id={w.id} />}
           </WidgetShell>
         ))}
       </div>
-      {editing && hidden.length > 0 && (
-        <div className="row" style={{ flexWrap: 'wrap' }}>
-          {hidden.map((w) => (
-            <button key={w.type} className="btn btn-outline" onClick={() => setVisible(w.type, true)}>
-              <Icon name="plus" size={16} /> {t(`w_${w.type}` as never)}
-            </button>
-          ))}
-        </div>
+      {editing && (
+        <button className="btn btn-gold" onClick={() => setLib(true)}><Icon name="plus" size={16} /> {t('libAdd')}</button>
       )}
+      {lib && <WidgetLibrary onClose={() => setLib(false)} onAdd={(w) => { setVisible(w, true); setLib(false); }} />}
+      {goalEdit && <GoalEditor type={goalEdit} onClose={() => setGoalEdit(null)} />}
+      {medsEdit && <MedsEditor onClose={() => setMedsEdit(false)} />}
+      {counterEdit && <CounterEditor initial={state.widgetSettings?.counters?.find((c) => c.id === counterEdit)} onClose={() => setCounterEdit(null)} />}
       </div>
       {triage && <TriageSheet onClose={() => setTriage(false)} />}
       {habitEdit && <HabitEditor type={habitEdit} onClose={() => setHabitEdit(null)} />}
@@ -199,11 +217,11 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
   );
 }
 
-const WIDE: WidgetType[] = ['schedule', 'dday', 'summary'];
+const WIDE: WidgetType[] = ['schedule', 'dday', 'summary', 'note', 'streak', 'papers'];
 
 function WidgetShell(p: {
   type: WidgetType; editing: boolean; onLong: () => void; children: React.ReactNode;
-  onUp?: () => void; onDown?: () => void; onHide: () => void; onEditHabits?: () => void;
+  onUp?: () => void; onDown?: () => void; onHide: () => void; onEditHabits?: () => void; editLabel?: string;
 }) {
   const { t } = useStore();
   const lp = useLongPress(p.onLong);
@@ -218,7 +236,7 @@ function WidgetShell(p: {
       <div style={{ pointerEvents: p.editing ? 'none' : undefined }}>{p.children}</div>
       {p.editing && (
         <div className="row" style={{ marginTop: 10, gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          {p.onEditHabits && <button className="btn btn-gold" style={{ height: 30, fontSize: 13, padding: '0 10px', borderRadius: 10 }} onClick={p.onEditHabits}>{t('editHabits')}</button>}
+          {p.onEditHabits && <button className="btn btn-gold" style={{ height: 30, fontSize: 13, padding: '0 10px', borderRadius: 10 }} onClick={p.onEditHabits}>{p.editLabel ?? t('editHabits')}</button>}
           {p.onUp && <MiniBtn label={t('moveUp')} icon="up" onClick={p.onUp} />}
           {p.onDown && <MiniBtn label={t('moveDown')} icon="down" onClick={p.onDown} />}
           <MiniBtn label={t('hide')} icon="close" onClick={p.onHide} danger />
@@ -350,7 +368,7 @@ export function HabitWidget({ type }: { type: HabitType }) {
           );
         })
       )}
-      {habits.length === 0 && <span className="muted" style={{ fontSize: 13 }}>{t('longPressHint')}</span>}
+      {habits.length === 0 && <span className="muted" style={{ fontSize: 13 }}>{t('habitsEmpty')}</span>}
     </div>
   );
 }

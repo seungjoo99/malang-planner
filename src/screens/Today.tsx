@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CATEGORY_COLOR, REWARD } from '../data/catalog';
 import { useStore } from '../data/store';
 import type { Item } from '../data/types';
@@ -222,7 +223,7 @@ function MakeOverlay({ coins, season, onDone }: { coins: number; season: Season;
     return () => window.clearTimeout(id);
   }, [onDone, motion, reveal]);
   const dessert = t(`short_${season}` as never);
-  return (
+  return createPortal(
     <div className="overlay make-overlay" onClick={onDone} role="dialog" aria-label={t('made', { dessert })}>
       <div className="make-stage">
         <div className="px-frame">
@@ -233,7 +234,8 @@ function MakeOverlay({ coins, season, onDone }: { coins: number; season: Season;
           {coins > 0 && <span className="title make-coins">+{coins} 🪙</span>}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

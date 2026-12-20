@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 export function Sheet({ title, onClose, children, labelledBy }: { title?: string; onClose: () => void; children: ReactNode; labelledBy?: string }) {
   useEffect(() => {
@@ -6,14 +7,16 @@ export function Sheet({ title, onClose, children, labelledBy }: { title?: string
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  return (
+  // rendered on <body> so it sits above the screen track, the minimap and the gear button
+  return createPortal(
     <div className="overlay" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} aria-labelledby={labelledBy} onClick={(e) => e.stopPropagation()}>
         <div className="grab" />
         {title && <h2>{title}</h2>}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

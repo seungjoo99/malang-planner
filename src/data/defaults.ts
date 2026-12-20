@@ -30,6 +30,16 @@ export const DEFAULT_WIDGETS: WidgetCfg[] = [
   { type: 'exercise', visible: true },
   { type: 'meal', visible: true },
   { type: 'water', visible: false },
+  { type: 'sleep', visible: false },
+  { type: 'caffeine', visible: false },
+  { type: 'focus', visible: false },
+  { type: 'mood', visible: false },
+  { type: 'meds', visible: false },
+  { type: 'questions', visible: false },
+  { type: 'papers', visible: false },
+  { type: 'rotation', visible: false },
+  { type: 'streak', visible: false },
+  { type: 'note', visible: false },
 ];
 
 export function deviceLang(): Lang {

@@ -52,7 +52,9 @@ function neighbour(cur: Pos, dx: number, dy: number): Pos | null {
   return at(next) ? next : null;
 }
 
-const NO_SWIPE = 'input, textarea, select, .hscroll, .no-swipe, [role="slider"]';
+const NO_SWIPE = 'input, textarea, select, .hscroll, .no-swipe, [role="slider"], .overlay';
+/** A sheet or the baking show is open: screens stay put. */
+const overlayOpen = () => !!document.querySelector('.overlay');
 
 export function App() {
   const { state, t, auth } = useStore();
@@ -85,7 +87,7 @@ export function App() {
   // keyboard arrows on PC
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (settings || (e.target as HTMLElement)?.closest?.('input, textarea, select, [role="dialog"]')) return;
+      if (settings || overlayOpen() || (e.target as HTMLElement)?.closest?.('input, textarea, select, [role="dialog"]')) return;
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (!d) return;
       if (d[1] !== 0 && !pageAtEdge(d[1] < 0 ? 'top' : 'bottom')) return;
@@ -101,7 +103,7 @@ export function App() {
 
   // trackpad two-finger swipes and mouse wheel at the page edge
   const onWheel = (e: React.WheelEvent) => {
-    if (settings) return;
+    if (settings || overlayOpen()) return;
     const now = Date.now();
     const w = wheelAcc.current;
     if (now < w.lock) return;

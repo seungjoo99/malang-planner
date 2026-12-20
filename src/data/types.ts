@@ -70,10 +70,33 @@ export interface Habit {
   unit: string;
 }
 
-export type WidgetType = 'schedule' | 'dday' | 'summary' | 'exercise' | 'meal' | 'water';
+export type WidgetType = 'schedule' | 'dday' | 'summary' | 'exercise' | 'meal' | 'water'
+  | 'sleep' | 'caffeine' | 'focus' | 'mood' | 'meds' | 'questions' | 'papers' | 'rotation' | 'streak' | 'note' | 'counter';
+
+/** A counter the person makes: name, icon, unit, daily goal and how much one tap adds. */
+export interface CounterCfg {
+  id: string;
+  name: string;
+  icon: string;
+  unit: string;
+  goal: number;
+  step: number;
+}
+
+/** Settings for the widget library. */
+export interface WidgetSettings {
+  /** Goal per widget (sleep hours, caffeine limit, questions, papers per week, focus minutes). */
+  goals?: Partial<Record<WidgetType, number>>;
+  meds?: string[];
+  counters?: CounterCfg[];
+  /** Reading list for the papers widget. */
+  readingList?: { id: string; title: string; doneDate?: string }[];
+}
 
 export interface WidgetCfg {
   type: WidgetType;
+  /** Custom counters: which counter this card shows. */
+  id?: string;
   visible: boolean;
 }
 
@@ -136,6 +159,11 @@ export interface AppState {
   water: Record<string, number>;
   dayLogs: Record<string, DayLog>;
   widgets: WidgetCfg[];
+  /** day -> metric key -> value (sleep, caffeine, mood, questions, papers, med:<i>, c:<counter id>) */
+  metrics?: Record<string, Record<string, number>>;
+  /** day -> one-line note */
+  notes?: Record<string, string>;
+  widgetSettings?: WidgetSettings;
   dex: Record<string, string>;
   periods?: Period[];
   focus?: FocusRun | null;
