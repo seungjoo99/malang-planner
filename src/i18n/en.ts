@@ -374,4 +374,5 @@ export const en: Dict = {
   gcalErrMismatch: "Pick the same Google account you're signed in with.",
   gcalErrPopup: "The popup was blocked. Allow popups and try again.",
   gcalErrOther: "Google Calendar error: {code}",
+  gcalLink: "Google",
 };

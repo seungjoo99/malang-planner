@@ -99,7 +99,7 @@ export const ko = {
   weekdays: '일|월|화|수|목|금|토',
   addItem: '일정 추가',
   gcalAdd: '구글 캘린더에 추가',
-  gcalOpen: '구글 캘린더',
+  gcalOpen: '구글 캘린더 열기',
   nothingThisDay: '이 날은 비어 있어요',
   // add sheet
   newItem: '새로 추가',
@@ -385,6 +385,7 @@ export const ko = {
   gcalErrMismatch: "로그인한 구글 계정과 같은 계정을 골라 주세요.",
   gcalErrPopup: "팝업이 막혔어요. 팝업을 허용하고 다시 눌러 주세요.",
   gcalErrOther: "구글 캘린더 오류: {code}",
+  gcalLink: "구글 연동",
 };
 
 export type Dict = typeof ko;

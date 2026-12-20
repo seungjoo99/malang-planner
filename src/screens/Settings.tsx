@@ -6,7 +6,6 @@ import { defaultHabits, normalize } from '../data/defaults';
 import { Character } from '../scene/Art';
 import { levelOf } from '../logic/rewards';
 import { Sheet, useFx } from '../components/ui';
-import { GcalSettings } from '../components/GcalPanel';
 
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const { state, update, replace, t, season, auth, signIn, signOut, resetAll } = useStore();
@@ -139,8 +138,6 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importJson(f); e.target.value = ''; }} />
         </Row>
       </div>
-
-      <GcalSettings />
 
       <div className="col" style={{ alignItems: 'center' }}>
         {confirmReset ? (

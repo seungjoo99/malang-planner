@@ -11,7 +11,7 @@ import { newId } from '../data/defaults';
 import type { Period } from '../data/types';
 import { Icon, Sheet } from '../components/ui';
 import { gcalUrl, ItemSheet } from '../components/ItemSheet';
-import { GcalRefreshBar, GEventRow, GEventSheet } from '../components/GcalPanel';
+import { GcalRefreshBar, GcalSettings, GEventRow, GEventSheet } from '../components/GcalPanel';
 import { calColor, eventsOn } from '../logic/gcal';
 import type { GEvent } from '../data/types';
 
@@ -27,6 +27,7 @@ export function CalendarScreen() {
   const [week, setWeek] = useState(false);
   const [paint, setPaint] = useState<{ p?: Period } | null>(null);
   const [gev, setGev] = useState<GEvent | null>(null);
+  const [link, setLink] = useState(false);
   const goDay = (d: string) => {
     const x = parseYmd(d);
     setCursor({ y: x.getFullYear(), m: x.getMonth() });
@@ -69,9 +70,9 @@ export function CalendarScreen() {
           </h1>
           <button className="btn-icon" style={{ border: 'none', background: 'none', width: 40, height: 44 }} aria-label="next" onClick={() => shift(1)}><Icon name="right" /></button>
         </div>
-        <a className="btn btn-outline" href="https://calendar.google.com/calendar/r" target="_blank" rel="noreferrer" style={{ textDecoration: 'none', whiteSpace: 'nowrap', flex: 'none' }}>
-          <GcalIcon /> <span className="gcal-label">{t('gcalOpen')}</span><span className="gcal-short">Google</span>
-        </a>
+        <button className={`btn ${state.gcal ? 'btn-outline' : 'btn-gold'}`} onClick={() => setLink(true)} style={{ whiteSpace: 'nowrap', flex: 'none', paddingInline: 10 }}>
+          <GcalIcon /> <span>{state.gcal ? 'Google' : t('gcalLink')}</span>
+        </button>
       </div>
 
       <GcalRefreshBar />
@@ -122,9 +123,11 @@ export function CalendarScreen() {
               <span className="clamp2" style={{ minWidth: 0 }}>{it.title}</span>
             </button>
             <span className="title muted" style={{ fontSize: 14 }}>{it.time ?? ''}</span>
-            <a href={gcalUrl(it)} target="_blank" rel="noreferrer" aria-label={t('gcalAdd')} title={t('gcalAdd')} style={{ color: '#3E4C7A', display: 'flex', width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
-              <GcalIcon />
-            </a>
+            {!state.gcal?.pushTo && (
+              <a href={gcalUrl(it)} target="_blank" rel="noreferrer" aria-label={t('gcalAdd')} title={t('gcalAdd')} style={{ color: '#3E4C7A', display: 'flex', width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+                <GcalIcon />
+              </a>
+            )}
           </div>
         ))}
       </div>
@@ -151,6 +154,7 @@ export function CalendarScreen() {
       <UpcomingDdays onOpen={(it) => setSheet({ item: it })} />
       {sheet && <ItemSheet initial={sheet.item} date={selected} onClose={() => setSheet(null)} />}
       {week && <WeekSummary onClose={() => setWeek(false)} onNextWeek={(d) => { setWeek(false); goDay(d); }} />}
+      {link && <Sheet title={t('gcalTitle')} onClose={() => setLink(false)}><GcalSettings bare /></Sheet>}
       {gev && <GEventSheet ev={gev} onClose={() => setGev(null)} />}
       {paint && <PeriodSheet initial={paint.p} onClose={() => setPaint(null)} />}
     </div>

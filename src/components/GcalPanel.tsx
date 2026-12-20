@@ -26,7 +26,7 @@ function errText(t: ReturnType<typeof useStore>['t'], code: string | null) {
   return t('gcalErrOther', { code });
 }
 
-export function GcalSettings() {
+export function GcalSettings({ bare }: { bare?: boolean }) {
   const { state, update, t, auth } = useStore();
   const conn = useGcalConn();
   const g = state.gcal;
@@ -36,7 +36,7 @@ export function GcalSettings() {
   return (
     <div className="card col" style={{ gap: 10 }}>
       <div className="between" style={{ flexWrap: 'wrap', gap: 8 }}>
-        <h3 style={{ margin: 0 }}>📅 {t('gcalTitle')}</h3>
+        {bare ? <span /> : <h3 style={{ margin: 0 }}>📅 {t('gcalTitle')}</h3>}
         {g && conn.status !== 'expired' && (
           <button className="btn btn-outline" style={{ height: 36 }} disabled={conn.status === 'syncing'} onClick={() => syncGcal()}>
             {conn.status === 'syncing' ? t('gcalSyncing') : t('gcalSyncNow')}
@@ -78,6 +78,7 @@ export function GcalSettings() {
               <span className="muted" style={{ fontSize: 12 }}>{t('gcalPushHint')}</span>
             </label>
           )}
+          <a className="btn-link" href="https://calendar.google.com/calendar/r" target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start' }}>{t('gcalOpen')}</a>
           {confirmOff ? (
             <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
               <span style={{ fontSize: 13, flex: '1 1 180px' }}>{t('gcalOffConfirm')}</span>
