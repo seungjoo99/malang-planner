@@ -173,6 +173,44 @@ export interface AppState {
   dex: Record<string, string>;
   periods?: Period[];
   focus?: FocusRun | null;
+  gcal?: GcalState;
   settings: Settings;
   updatedAt: number;
+}
+
+/** One Google calendar on the account (mine, family, holidays...). */
+export interface GCal {
+  id: string;
+  name: string;
+  color: string;
+  /** Show its events in the planner. */
+  on: boolean;
+  /** The person can add or change events in it. */
+  writable: boolean;
+  primary?: boolean;
+}
+
+/** A Google Calendar event brought into the planner. `end` is the last day it covers (inclusive). */
+export interface GEvent {
+  id: string;
+  cal: string;
+  title: string;
+  date: string;
+  end: string;
+  allDay: boolean;
+  time?: string;
+  endTime?: string;
+  link?: string;
+}
+
+export interface GcalState {
+  calendars: GCal[];
+  events: GEvent[];
+  /** Calendar that planner items are written to; null = don't write. */
+  pushTo?: string | null;
+  /** planner item id -> the Google event made from it */
+  pushed: Record<string, { e: string; c: string; sig: string }>;
+  /** Google events shown as D-days */
+  ddays?: string[];
+  syncedAt?: number;
 }

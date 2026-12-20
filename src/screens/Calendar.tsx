@@ -11,6 +11,9 @@ import { newId } from '../data/defaults';
 import type { Period } from '../data/types';
 import { Icon, Sheet } from '../components/ui';
 import { gcalUrl, ItemSheet } from '../components/ItemSheet';
+import { GcalRefreshBar, GEventRow, GEventSheet } from '../components/GcalPanel';
+import { calColor, eventsOn } from '../logic/gcal';
+import type { GEvent } from '../data/types';
 
 export function CalendarScreen() {
   const { state, t, today } = useStore();
@@ -23,6 +26,7 @@ export function CalendarScreen() {
   const [sheet, setSheet] = useState<{ item?: Item } | null>(null);
   const [week, setWeek] = useState(false);
   const [paint, setPaint] = useState<{ p?: Period } | null>(null);
+  const [gev, setGev] = useState<GEvent | null>(null);
   const goDay = (d: string) => {
     const x = parseYmd(d);
     setCursor({ y: x.getFullYear(), m: x.getMonth() });
@@ -51,6 +55,8 @@ export function CalendarScreen() {
     return { y: d.getFullYear(), m: d.getMonth() };
   });
   const weekdays = t('weekdays').split('|');
+  const evByDay = new Map(grid.map((d) => [d, eventsOn(state, d)]));
+  const dayEvents = eventsOn(state, selected);
   const dayItems = (byDay.get(selected) ?? []).slice().sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'));
 
   return (
@@ -68,6 +74,7 @@ export function CalendarScreen() {
         </a>
       </div>
 
+      <GcalRefreshBar />
       <div className="card" style={{ padding: '12px 8px 8px', borderRadius: 24 }}>
         <div className="cal-grid title" style={{ textAlign: 'center', fontSize: 13, paddingBottom: 6 }}>
           {weekdays.map((w, i) => <span key={w} style={{ color: i === 0 ? '#B23A26' : i === 6 ? '#3E4C7A' : undefined }}>{w}</span>)}
@@ -76,6 +83,7 @@ export function CalendarScreen() {
           {grid.map((d, i) => {
             const inMonth = parseYmd(d).getMonth() === cursor.m;
             const items = byDay.get(d) ?? [];
+            const evs = evByDay.get(d) ?? [];
             const dow = i % 7;
             const isToday = d === today;
             const isSel = d === selected;
@@ -89,6 +97,7 @@ export function CalendarScreen() {
                 <span className="cal-dots">
                   {hasDday && <span style={{ background: 'none', width: 'auto', height: 'auto', fontSize: 8, lineHeight: '6px' }}>🚩</span>}
                   {items.slice(0, 3).map((x) => <span key={x.id} style={{ background: CATEGORY_COLOR[x.category].dot, opacity: x.done ? 0.4 : 1 }} />)}
+                  {evs.slice(0, Math.max(1, 3 - items.length)).map((e) => <span key={'g' + e.id} style={{ background: calColor(state, e.cal), borderRadius: 0 }} />)}
                 </span>
               </button>
             );
@@ -101,7 +110,8 @@ export function CalendarScreen() {
           <h3>{formatDay(lang, selected)}</h3>
           {selected !== today && <span className="title" style={{ fontSize: 15, color: '#B23A26' }}>{ddayLabel(today, selected)}</span>}
         </div>
-        {dayItems.length === 0 && <span className="muted" style={{ fontSize: 14 }}>{t('nothingThisDay')}</span>}
+        {dayItems.length === 0 && dayEvents.length === 0 && <span className="muted" style={{ fontSize: 14 }}>{t('nothingThisDay')}</span>}
+        {dayEvents.map((e) => <GEventRow key={e.id} ev={e} onOpen={() => setGev(e)} />)}
         {dayItems.map((it) => (
           <div key={it.id} className="row">
             <span style={{ width: 10, height: 10, borderRadius: '50%', background: CATEGORY_COLOR[it.category].dot, flex: 'none' }} />
@@ -141,6 +151,7 @@ export function CalendarScreen() {
       <UpcomingDdays onOpen={(it) => setSheet({ item: it })} />
       {sheet && <ItemSheet initial={sheet.item} date={selected} onClose={() => setSheet(null)} />}
       {week && <WeekSummary onClose={() => setWeek(false)} onNextWeek={(d) => { setWeek(false); goDay(d); }} />}
+      {gev && <GEventSheet ev={gev} onClose={() => setGev(null)} />}
       {paint && <PeriodSheet initial={paint.p} onClose={() => setPaint(null)} />}
     </div>
   );

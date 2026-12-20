@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CATEGORY_COLOR, REWARD } from '../data/catalog';
 import { newId } from '../data/defaults';
 import { useStore } from '../data/store';
-import type { Habit, HabitType, WidgetCfg, WidgetType } from '../data/types';
+import type { GEvent, Item, Habit, HabitType, WidgetCfg, WidgetType } from '../data/types';
 import { daysBetween, ddayLabel } from '../logic/dates';
 import { moodFor, reminderLines } from '../logic/reminders';
 import { levelOf, liveStreak, progress, setHabit, todayTasks } from '../logic/rewards';
@@ -13,6 +13,8 @@ import { SHOP } from '../data/catalog';
 import { PixelShop } from '../scene/Pixel';
 import { CoinIcon, Icon, Sheet, StarIcon, useFx, useLongPress, useWidth } from '../components/ui';
 import { formatDay } from '../i18n';
+import { calColor, eventsOn, gcalDdays } from '../logic/gcal';
+import { GcalMark, GEventSheet } from '../components/GcalPanel';
 
 export function StatusBar() {
   const { state, t, today } = useStore();
@@ -117,7 +119,7 @@ export function DdayStrip() {
 }
 
 function upcomingDdays(s: ReturnType<typeof useStore>['state'], today: string) {
-  return openDeadlines(s)
+  return [...openDeadlines(s).map(({ it, due }) => ({ it: { id: it.id, title: it.title }, due })), ...gcalDdays(s).map((g) => ({ it: { id: g.id, title: g.title }, due: g.due }))]
     .map(({ it, due }) => ({ it, due, n: daysBetween(today, due) }))
     .filter((x) => x.n >= -7)
     .sort((a, b) => (a.n < 0 ? -1000 + a.n : a.n) - (b.n < 0 ? -1000 + b.n : b.n));
@@ -261,20 +263,33 @@ function MiniBtn({ label, icon, onClick, danger }: { label: string; icon: 'up' |
 
 function ScheduleWidget() {
   const { state, t, today } = useStore();
+  const [gev, setGev] = useState<GEvent | null>(null);
   const list = state.items
     .filter((it) => it.date === today && !it.repeat && !it.missed && (it.kind === 'event' || it.kind === 'task'))
     .sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'));
+  const evs = eventsOn(state, today);
+  const rows: { k: string; time: string; ev?: GEvent; it?: Item }[] = [
+    ...evs.map((e) => ({ k: 'g' + e.id, time: e.allDay ? '' : e.time ?? '', ev: e })),
+    ...list.map((it) => ({ k: it.id, time: it.time ?? '99', it })),
+  ].sort((a, b) => a.time.localeCompare(b.time)).slice(0, 6);
   return (
     <div className="col">
-      <div className="between"><h3>{t('todaySchedule')} · {formatDay(state.settings.lang, today)}</h3><span className="muted" style={{ fontSize: 13 }}>{list.length}</span></div>
-      {list.length === 0 && <span className="muted" style={{ fontSize: 14 }}>{t('noSchedule')}</span>}
-      {list.slice(0, 4).map((it) => (
+      <div className="between"><h3>{t('todaySchedule')} · {formatDay(state.settings.lang, today)}</h3><span className="muted" style={{ fontSize: 13 }}>{list.length + evs.length}</span></div>
+      {rows.length === 0 && <span className="muted" style={{ fontSize: 14 }}>{t('noSchedule')}</span>}
+      {rows.map((r) => r.ev ? (
+        <button key={r.k} className="row" onClick={() => setGev(r.ev!)} style={{ all: 'unset', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+          <span className="title" style={{ fontSize: 14, padding: '3px 8px', borderRadius: 8, background: 'var(--line2)', minWidth: 54, textAlign: 'center', whiteSpace: 'nowrap' }}>{r.ev.allDay ? t('gcalAllDay') : r.ev.time}</span>
+          <span style={{ flex: 1, fontSize: 15, minWidth: 0 }} className="clamp2">{r.ev.title}</span>
+          <GcalMark color={calColor(state, r.ev.cal)} />
+        </button>
+      ) : r.it && (() => { const it = r.it; return (
         <div key={it.id} className="row" style={{ opacity: it.done ? 0.55 : 1 }}>
           <span className="title" style={{ fontSize: 14, padding: '3px 8px', borderRadius: 8, background: 'var(--line2)', minWidth: 54, textAlign: 'center' }}>{it.time ?? '—'}</span>
           <span style={{ flex: 1, fontSize: 15, textDecoration: it.done ? 'line-through' : 'none', minWidth: 0 }} className="clamp2">{it.title}</span>
           <span style={{ fontSize: 12, color: CATEGORY_COLOR[it.category].fg }}>{t(`cat_${it.category}` as never)}</span>
         </div>
-      ))}
+      ); })())}
+      {gev && <GEventSheet ev={gev} onClose={() => setGev(null)} />}
     </div>
   );
 }

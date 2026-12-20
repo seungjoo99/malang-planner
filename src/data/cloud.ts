@@ -110,3 +110,28 @@ export async function saveState(uid: string, s: AppState): Promise<void> {
   const { db, fsMod } = await fb();
   await fsMod.setDoc(fsMod.doc(db, 'users', uid), { data: JSON.stringify(s), updatedAt: s.updatedAt });
 }
+
+/** Google Calendar access: read and write events, and see the list of calendars. */
+export const CAL_SCOPES = [
+  'https://www.googleapis.com/auth/calendar.events',
+  'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+];
+
+/**
+ * Ask Google for a Calendar access token (needs a tap: it opens a popup).
+ * Signed in: re-confirms the same account with the calendar scopes. Guest: signs in with Google at the same time.
+ * Tokens from this flow last about an hour.
+ */
+export async function getCalendarToken(): Promise<{ token: string; expiresAt: number }> {
+  const { auth, authMod } = await fb();
+  const provider = new authMod.GoogleAuthProvider();
+  for (const s of CAL_SCOPES) provider.addScope(s);
+  const email = auth.currentUser?.email;
+  if (email) provider.setCustomParameters({ login_hint: email });
+  const res = auth.currentUser
+    ? await authMod.reauthenticateWithPopup(auth.currentUser, provider)
+    : await authMod.signInWithPopup(auth, provider);
+  const cred = authMod.GoogleAuthProvider.credentialFromResult(res);
+  if (!cred?.accessToken) throw new Error('no-calendar-token');
+  return { token: cred.accessToken, expiresAt: Date.now() + 55 * 60 * 1000 };
+}
