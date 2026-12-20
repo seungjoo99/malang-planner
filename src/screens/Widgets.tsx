@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useStore } from '../data/store';
 import type { CounterCfg, WidgetCfg, WidgetType } from '../data/types';
 import { newId } from '../data/defaults';
-import { addPaper, removePaper, togglePaper, DEFAULT_GOALS, goalOf, metric, removeCounter, saveCounter, setGoal, setMeds, setMetric, setMood, setNote, setWeeklyMetric, toggleMed, weekMetric } from '../logic/metrics';
+import { addPaper, addSpend, budgetOf, claimBudgetDay, dailyAllowance, removePaper, removeSpend, setBudget, SPEND_CATS, SPEND_ICON, spentInMonth, spentOn, togglePaper, DEFAULT_GOALS, goalOf, metric, removeCounter, saveCounter, setGoal, setMeds, setMetric, setMood, setNote, setWeeklyMetric, toggleMed, weekMetric } from '../logic/metrics';
 import { periodOn } from '../logic/planner';
 import { dayLog, liveStreak } from '../logic/rewards';
 import { addDays, daysBetween, parseYmd } from '../logic/dates';
@@ -14,7 +14,7 @@ import { Icon, Sheet, useFx } from '../components/ui';
 
 export const LIB_ICON: Partial<Record<WidgetType, string>> = {
   schedule: '🗓️', dday: '🚩', summary: '🧾', exercise: '💪', meal: '🍚', water: '💧',
-  sleep: '😴', caffeine: '☕', focus: '⏱️', mood: '🙂', meds: '💊', questions: '📝', papers: '📄', rotation: '🏥', streak: '🔥', note: '✏️', counter: '🔢',
+  sleep: '😴', caffeine: '☕', focus: '⏱️', mood: '🙂', meds: '💊', questions: '📝', papers: '📄', rotation: '🏥', streak: '🔥', note: '✏️', counter: '🔢', spend: '📒',
 };
 /** Widgets whose goal can be changed in edit mode. */
 export const GOAL_WIDGETS: WidgetType[] = ['sleep', 'caffeine', 'focus', 'questions', 'papers'];
@@ -284,7 +284,7 @@ export function CounterWidget({ id }: { id: string }) {
 
 /* ---------- library and editors ---------- */
 
-const LIB_ORDER: WidgetType[] = ['schedule', 'summary', 'dday', 'exercise', 'meal', 'water', 'focus', 'sleep', 'caffeine', 'mood', 'meds', 'questions', 'papers', 'rotation', 'streak', 'note'];
+const LIB_ORDER: WidgetType[] = ['spend', 'schedule', 'summary', 'dday', 'exercise', 'meal', 'water', 'focus', 'sleep', 'caffeine', 'mood', 'meds', 'questions', 'papers', 'rotation', 'streak', 'note'];
 
 export function WidgetLibrary({ onAdd, onClose }: { onAdd: (w: WidgetCfg) => void; onClose: () => void }) {
   const { state, t } = useStore();
@@ -385,6 +385,88 @@ export function MedsEditor({ onClose }: { onClose: () => void }) {
       ))}
       {list.length < 8 && <button className="btn btn-outline" onClick={() => setList((l) => [...l, ''])}><Icon name="plus" size={16} /> {t('medAdd')}</button>}
       <button className="btn btn-gold" onClick={() => { update((s) => setMeds(s, list.map((x) => x.trim()).filter(Boolean))); onClose(); }}>{t('save')}</button>
+    </Sheet>
+  );
+}
+
+/* ---------- the shop ledger: a light spending widget ---------- */
+
+export function money(n: number, lang: string): string {
+  return lang === 'ko' ? `${n.toLocaleString('ko-KR')}원` : n.toLocaleString('en-US');
+}
+
+export function SpendWidget() {
+  const { state, update, t, today } = useStore();
+  const coin = useCoin();
+  const lang = state.settings.lang;
+  const [amt, setAmt] = useState('');
+  const [cat, setCat] = useState<string>('food');
+  const budget = budgetOf(state);
+  const todaySpent = spentOn(state, today);
+  const monthLeft = budget - spentInMonth(state, today);
+  const share = dailyAllowance(state, today);
+  const paid = !!dayLog(state, today).coinsByTask['metric:budget'];
+  const evening = new Date().getHours() >= 18;
+  const list = (state.spending ?? []).filter((x) => x.day === today).sort((a, b) => b.createdAt - a.createdAt);
+  const add = () => {
+    const n = Number(amt.replace(/[^\d]/g, ''));
+    if (!n) return;
+    update((s) => {
+      const s2 = addSpend(s, { id: newId(), day: today, amount: n, cat, createdAt: Date.now() });
+      // a reward already taken comes back out if today goes over its share
+      return dayLog(s2, today).coinsByTask['metric:budget'] ? claimBudgetDay(s2, today).state : s2;
+    });
+    setAmt('');
+  };
+  return (
+    <div className="col" style={{ gap: 8 }}>
+      <Head icon="📒" title={t('w_spend')} right={<span className="title" style={{ fontSize: 15, color: todaySpent > share ? '#c9442f' : undefined }}>{t('spendToday')} {money(todaySpent, lang)}</span>} />
+      <Meter v={Math.max(0, budget - monthLeft)} goal={budget} color="#f2a93b" over={monthLeft < 0} />
+      <div className="between" style={{ fontSize: 12 }}>
+        <span className="muted">{monthLeft >= 0 ? t('spendLeft', { n: money(monthLeft, lang) }) : t('spendOver', { n: money(-monthLeft, lang) })}</span>
+        <span className="muted">{t('spendShare', { n: money(share, lang) })}</span>
+      </div>
+      <div className="row" style={{ gap: 3, flexWrap: 'wrap' }}>
+        {SPEND_CATS.map((c) => (
+          <button key={c} aria-pressed={cat === c} aria-label={t(`sc_${c}` as never)} title={t(`sc_${c}` as never)} onClick={() => setCat(c)}
+            style={{ minHeight: 32, padding: '0 6px', border: cat === c ? '2px solid var(--ink)' : '2px solid transparent', background: cat === c ? '#ffe8a0' : 'transparent', borderRadius: 0, fontSize: 13, fontWeight: 700 }}>
+            {SPEND_ICON[c]} {t(`sc_${c}` as never)}
+          </button>
+        ))}
+      </div>
+      <div className="row no-swipe" style={{ gap: 4 }}>
+        <input className="input" inputMode="numeric" style={{ height: 38, fontSize: 15, padding: '0 8px' }} placeholder={t('spendPh')} value={amt}
+          onChange={(e) => setAmt(e.target.value.replace(/[^\d]/g, '').slice(0, 9))} onKeyDown={(e) => e.key === 'Enter' && add()} aria-label={t('spendPh')} />
+        <button className="btn btn-gold" style={{ height: 38, padding: '0 12px', fontSize: 15 }} onClick={add}>{t('spendAdd')}</button>
+      </div>
+      {list.slice(0, 3).map((x) => (
+        <div key={x.id} className="row" style={{ gap: 6, fontSize: 13 }}>
+          <span aria-hidden="true">{SPEND_ICON[x.cat] ?? '🛍️'}</span>
+          <span style={{ flex: 1 }}>{t(`sc_${x.cat}` as never)}</span>
+          <b className="title" style={{ fontSize: 14 }}>{money(x.amount, lang)}</b>
+          <button aria-label={t('delete')} onClick={() => update((s) => { const s2 = removeSpend(s, x.id); return s2; })} style={{ border: 'none', background: 'none', color: 'var(--choco2)', padding: 2 }}>✕</button>
+        </div>
+      ))}
+      {list.length > 3 && <span className="muted" style={{ fontSize: 12 }}>{t('spendMore', { n: list.length - 3 })}</span>}
+      {evening && !paid && todaySpent <= share && (
+        <button className="btn btn-outline" style={{ height: 36, fontSize: 14 }} onClick={(e) => { const r = claimBudgetDay(state, today); update((s) => claimBudgetDay(s, today).state); coin(r.coins, e); }}>{t('spendClaim')}</button>
+      )}
+      {paid && <span style={{ fontSize: 12, color: '#2e7d62' }}>{t('spendKept')}</span>}
+    </div>
+  );
+}
+
+export function BudgetEditor({ onClose }: { onClose: () => void }) {
+  const { state, update, t } = useStore();
+  const [v, setV] = useState(String(budgetOf(state)));
+  return (
+    <Sheet title={`📒 ${t('w_spend')} · ${t('budgetTitle')}`} onClose={onClose}>
+      <label className="row" style={{ gap: 8 }}>
+        <input className="input" inputMode="numeric" value={v} onChange={(e) => setV(e.target.value.replace(/[^\d]/g, '').slice(0, 10))} style={{ width: 180 }} />
+        <span>{state.settings.lang === 'ko' ? '원 / 월' : 'per month'}</span>
+      </label>
+      <span className="muted" style={{ fontSize: 13 }}>{t('budgetHint')}</span>
+      <button className="btn btn-gold" onClick={() => { update((s) => setBudget(s, Number(v) || 0)); onClose(); }}>{t('save')}</button>
     </Sheet>
   );
 }

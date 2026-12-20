@@ -4,7 +4,7 @@
  * it back below the goal takes the coins back. Pure functions, like rewards.ts.
  */
 import { REWARD } from '../data/catalog';
-import type { AppState, CounterCfg, WidgetType } from '../data/types';
+import type { AppState, CounterCfg, Spend, WidgetType } from '../data/types';
 import { addDays } from './dates';
 import { dayLog } from './rewards';
 import { weekStart } from './planner';
@@ -104,6 +104,51 @@ export function addPaper(s: AppState, id: string, title: string): AppState {
 export function removePaper(s: AppState, id: string): AppState {
   const ws = s.widgetSettings ?? {};
   return { ...s, widgetSettings: { ...ws, readingList: (ws.readingList ?? []).filter((x) => x.id !== id) } };
+}
+
+/* ---------- ledger (light spending widget) ---------- */
+
+export const SPEND_CATS = ['food', 'cafe', 'transit', 'study', 'life', 'etc'] as const;
+export const SPEND_ICON: Record<string, string> = { food: '🍚', cafe: '☕', transit: '🚌', study: '📚', life: '🧴', etc: '🛍️' };
+
+export function budgetOf(s: AppState): number {
+  return s.widgetSettings?.budget ?? (s.settings.lang === 'ko' ? 500000 : 1000);
+}
+
+export function spentOn(s: AppState, day: string): number {
+  return (s.spending ?? []).filter((x) => x.day === day).reduce((a, x) => a + x.amount, 0);
+}
+
+export function spentInMonth(s: AppState, day: string): number {
+  const m = day.slice(0, 7);
+  return (s.spending ?? []).filter((x) => x.day.slice(0, 7) === m).reduce((a, x) => a + x.amount, 0);
+}
+
+/** Fair share for one day: what's left of the month's budget spread over the days left (today included). */
+export function dailyAllowance(s: AppState, day: string): number {
+  const [y, mo, d] = day.split('-').map(Number);
+  const daysIn = new Date(y, mo, 0).getDate();
+  const left = budgetOf(s) - (spentInMonth(s, day) - spentOn(s, day));
+  return Math.max(0, Math.floor(left / (daysIn - d + 1)));
+}
+
+export function addSpend(s: AppState, x: Spend): AppState {
+  return { ...s, spending: [...(s.spending ?? []), { ...x, amount: Math.max(0, Math.round(x.amount)) }] };
+}
+
+export function removeSpend(s: AppState, id: string): AppState {
+  return { ...s, spending: (s.spending ?? []).filter((x) => x.id !== id) };
+}
+
+/** Within today's share? The reward can be taken once a day from the evening on. */
+export function claimBudgetDay(s: AppState, day: string): { state: AppState; coins: number } {
+  const ok = spentOn(s, day) <= dailyAllowance(s, day);
+  return settle(s, day, 'budget', ok);
+}
+
+export function setBudget(s: AppState, n: number): AppState {
+  const ws = s.widgetSettings ?? {};
+  return { ...s, widgetSettings: { ...ws, budget: Math.max(0, Math.round(n)) } };
 }
 
 export function setNote(s: AppState, day: string, text: string): AppState {

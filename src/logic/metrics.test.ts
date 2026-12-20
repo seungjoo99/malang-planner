@@ -70,3 +70,19 @@ describe('reading list', () => {
     expect(metric(u.state, D, 'papers')).toBe(1);
   });
 });
+
+import { addSpend, claimBudgetDay, dailyAllowance, setBudget, spentInMonth } from './metrics';
+describe('ledger', () => {
+  it('spreads what is left of the budget over the days left and pays a day within it', () => {
+    let s = setBudget(base(), 310000); // December: 31 days
+    expect(dailyAllowance(s, '2026-12-01')).toBe(10000);
+    s = addSpend(s, { id: 'a', day: '2026-12-01', amount: 40000, cat: 'food', createdAt: 1 });
+    expect(spentInMonth(s, '2026-12-15')).toBe(40000);
+    expect(dailyAllowance(s, '2026-12-02')).toBe(9000);
+    expect(claimBudgetDay(s, '2026-12-01').coins).toBe(0);
+    s = addSpend(s, { id: 'b', day: '2026-12-02', amount: 5000, cat: 'cafe', createdAt: 2 });
+    const r = claimBudgetDay(s, '2026-12-02');
+    expect(r.coins).toBe(5);
+    expect(claimBudgetDay(r.state, '2026-12-02').coins).toBe(0);
+  });
+});

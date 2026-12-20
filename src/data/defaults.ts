@@ -40,6 +40,7 @@ export const DEFAULT_WIDGETS: WidgetCfg[] = [
   { type: 'rotation', visible: false },
   { type: 'streak', visible: false },
   { type: 'note', visible: false },
+  { type: 'spend', visible: false },
 ];
 
 export function deviceLang(): Lang {

@@ -8,7 +8,7 @@ import { moodFor, reminderLines } from '../logic/reminders';
 import { levelOf, liveStreak, progress, setHabit, todayTasks } from '../logic/rewards';
 import { needsTriage, openDeadlines } from '../logic/planner';
 import { TriageSheet } from '../components/Triage';
-import { CaffeineWidget, CounterEditor, CounterWidget, FocusWidget, GOAL_WIDGETS, GoalEditor, MedsEditor, MedsWidget, MoodWidget, NoteWidget, PapersWidget, QuestionsWidget, RotationWidget, SleepWidget, StreakWidget, WidgetLibrary } from './Widgets';
+import { BudgetEditor, SpendWidget, CaffeineWidget, CounterEditor, CounterWidget, FocusWidget, GOAL_WIDGETS, GoalEditor, MedsEditor, MedsWidget, MoodWidget, NoteWidget, PapersWidget, QuestionsWidget, RotationWidget, SleepWidget, StreakWidget, WidgetLibrary } from './Widgets';
 import { SHOP } from '../data/catalog';
 import { PixelShop } from '../scene/Pixel';
 import { CoinIcon, Icon, Sheet, StarIcon, useFx, useLongPress, useWidth } from '../components/ui';
@@ -138,6 +138,7 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
   const [lib, setLib] = useState(false);
   const [goalEdit, setGoalEdit] = useState<WidgetType | null>(null);
   const [medsEdit, setMedsEdit] = useState(false);
+  const [budgetEdit, setBudgetEdit] = useState(false);
   const [counterEdit, setCounterEdit] = useState<string | null>(null);
   const keyOf = (w: WidgetCfg) => w.id ?? w.type;
 
@@ -179,8 +180,9 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
             onEditHabits={w.type === 'exercise' || w.type === 'meal' ? () => setHabitEdit(w.type as HabitType)
               : GOAL_WIDGETS.includes(w.type) ? () => setGoalEdit(w.type)
               : w.type === 'meds' ? () => setMedsEdit(true)
+              : w.type === 'spend' ? () => setBudgetEdit(true)
               : w.type === 'counter' && w.id ? () => setCounterEdit(w.id!) : undefined}
-            editLabel={w.type === 'exercise' || w.type === 'meal' || w.type === 'meds' || w.type === 'counter' ? t('editHabits') : w.type === 'caffeine' ? t('limitTitle') : t('goalTitle')}
+            editLabel={w.type === 'exercise' || w.type === 'meal' || w.type === 'meds' || w.type === 'counter' ? t('editHabits') : w.type === 'caffeine' ? t('limitTitle') : w.type === 'spend' ? t('budgetTitle') : t('goalTitle')}
           >
             {w.type === 'schedule' && <ScheduleWidget />}
             {w.type === 'dday' && <DdayWidget />}
@@ -199,6 +201,7 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
             {w.type === 'streak' && <StreakWidget />}
             {w.type === 'note' && <NoteWidget />}
             {w.type === 'counter' && w.id && <CounterWidget id={w.id} />}
+            {w.type === 'spend' && <SpendWidget />}
           </WidgetShell>
         ))}
       </div>
@@ -208,6 +211,7 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
       {lib && <WidgetLibrary onClose={() => setLib(false)} onAdd={(w) => { setVisible(w, true); setLib(false); }} />}
       {goalEdit && <GoalEditor type={goalEdit} onClose={() => setGoalEdit(null)} />}
       {medsEdit && <MedsEditor onClose={() => setMedsEdit(false)} />}
+      {budgetEdit && <BudgetEditor onClose={() => setBudgetEdit(false)} />}
       {counterEdit && <CounterEditor initial={state.widgetSettings?.counters?.find((c) => c.id === counterEdit)} onClose={() => setCounterEdit(null)} />}
       </div>
       {triage && <TriageSheet onClose={() => setTriage(false)} />}
@@ -217,7 +221,7 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
   );
 }
 
-const WIDE: WidgetType[] = ['schedule', 'dday', 'summary', 'note', 'streak', 'papers'];
+const WIDE: WidgetType[] = ['schedule', 'dday', 'summary', 'note', 'streak', 'papers', 'spend'];
 
 function WidgetShell(p: {
   type: WidgetType; editing: boolean; onLong: () => void; children: React.ReactNode;

@@ -71,7 +71,10 @@ export interface Habit {
 }
 
 export type WidgetType = 'schedule' | 'dday' | 'summary' | 'exercise' | 'meal' | 'water'
-  | 'sleep' | 'caffeine' | 'focus' | 'mood' | 'meds' | 'questions' | 'papers' | 'rotation' | 'streak' | 'note' | 'counter';
+  | 'sleep' | 'caffeine' | 'focus' | 'mood' | 'meds' | 'questions' | 'papers' | 'rotation' | 'streak' | 'note' | 'counter' | 'spend';
+
+/** One line in the shop ledger. */
+export interface Spend { id: string; day: string; amount: number; cat: string; createdAt: number }
 
 /** A counter the person makes: name, icon, unit, daily goal and how much one tap adds. */
 export interface CounterCfg {
@@ -91,6 +94,8 @@ export interface WidgetSettings {
   counters?: CounterCfg[];
   /** Reading list for the papers widget. */
   readingList?: { id: string; title: string; doneDate?: string }[];
+  /** Monthly spending budget for the ledger widget. */
+  budget?: number;
 }
 
 export interface WidgetCfg {
@@ -163,6 +168,7 @@ export interface AppState {
   metrics?: Record<string, Record<string, number>>;
   /** day -> one-line note */
   notes?: Record<string, string>;
+  spending?: Spend[];
   widgetSettings?: WidgetSettings;
   dex: Record<string, string>;
   periods?: Period[];
