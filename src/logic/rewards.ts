@@ -30,8 +30,11 @@ export function isCarriedOver(it: Item, day: string): boolean {
 /** Today's rate counts today's orders and anything finished today; left-over orders never drag it down. */
 export function progress(s: AppState, day: string) {
   const list = todayTasks(s, day).filter((t) => t.done || t.date === day);
-  const done = list.filter((t) => t.done).length;
-  const total = list.length;
+  // a to-do with a sub-list counts as its sub-items, not as one more order on top of them
+  const units = (t: Item) => t.steps.length || 1;
+  const doneUnits = (t: Item) => (t.done ? units(t) : t.steps.filter((x) => x.done).length);
+  const done = list.reduce((a, t) => a + doneUnits(t), 0);
+  const total = list.reduce((a, t) => a + units(t), 0);
   // on a light day (painted period) half the orders count as a full day
   const goal = isLight(s, day) ? Math.max(1, Math.ceil(total / 2)) : total;
   const pct = total === 0 ? 0 : Math.min(100, Math.round((done / goal) * 100));

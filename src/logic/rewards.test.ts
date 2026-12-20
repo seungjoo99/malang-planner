@@ -107,3 +107,13 @@ describe('rewards', () => {
     expect(levelOf(1000).level).toBe(20);
   });
 });
+
+describe('sub-lists', () => {
+  it('counts a to-do with a sub-list as its sub-items, not one more', async () => {
+    const { emptyState } = await import('../data/defaults');
+    const day = '2026-12-20';
+    const mk = (id: string, steps: { title: string; done: boolean }[]) => ({ id, title: id, kind: 'task' as const, category: 'study' as const, date: day, steps, done: false, showDday: false, createdAt: 0 });
+    const s = { ...emptyState('ko'), items: [mk('a', [{ title: '1', done: true }, { title: '2', done: false }, { title: '3', done: false }]), mk('b', [])] };
+    expect(progress(s, day)).toMatchObject({ done: 1, total: 4 });
+  });
+});

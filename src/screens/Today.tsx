@@ -14,7 +14,7 @@ import { MAKE_SECONDS, PixelMake } from '../scene/Pixel';
 import { Dessert } from '../scene/Dessert';
 import type { Season, Species } from '../data/types';
 import { ItemSheet } from '../components/ItemSheet';
-import { Icon, Sheet, useFx } from '../components/ui';
+import { Icon, Sheet, useFx, useLongPress } from '../components/ui';
 
 const CHEST_ICON: Record<number, string> = {
   50: 'M8 1 A7 7 0 1 0 8 15 A7 7 0 1 0 8 1 Z',
@@ -127,7 +127,7 @@ export function TodayScreen() {
           return (
             <div key={it.id} className="col" style={{ gap: 0 }}>
               <div className="order">
-                <button onClick={() => (it.steps.length ? setOpen(expanded ? null : it.id) : setSheet({ item: it }))} style={{ all: 'unset', flex: 1, display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, cursor: 'pointer' }}>
+                <PressButton onTap={() => (it.steps.length ? setOpen(expanded ? null : it.id) : setSheet({ item: it }))} onLong={() => setSheet({ item: it })}>
                   <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
                     <span className="title muted" style={{ fontSize: 12 }}>{t('orderNo', { n: i + 1 })}</span>
                     <span className="tag" style={{ background: cat.bg, color: cat.fg }}>{t(`cat_${it.category}` as never)}</span>
@@ -144,7 +144,7 @@ export function TodayScreen() {
                       <span className="muted" style={{ fontSize: 12 }}>{it.steps.filter((s) => s.done).length}/{it.steps.length}</span>
                     </div>
                   )}
-                </button>
+                </PressButton>
                 {it.done ? (
                   <button className="stamp" onClick={() => update((s) => undoTask(s, it.id, today))} aria-label={t('undo')} title={t('undo')}>{t('doneStamp')}</button>
                 ) : (
@@ -155,7 +155,7 @@ export function TodayScreen() {
                 <div className="card col" style={{ margin: '-6px 10px 0', borderRadius: '0 0 16px 16px', padding: '14px 14px 10px', gap: 4 }}>
                   {it.steps.map((s, j) => (
                     <label key={j} className="row" style={{ minHeight: 40 }}>
-                      <input type="checkbox" checked={s.done} disabled={it.done} onChange={() => update((st) => toggleStep(st, it.id, j))} style={{ width: 22, height: 22, accentColor: '#5DBB9B' }} />
+                      <input type="checkbox" checked={s.done} disabled={it.done} onChange={() => (!s.done && it.steps.every((x, k) => k === j || x.done) ? complete(it) : update((st) => toggleStep(st, it.id, j)))} style={{ width: 22, height: 22, accentColor: '#5DBB9B' }} />
                       <span style={{ textDecoration: s.done ? 'line-through' : 'none' }}>{s.title}</span>
                     </label>
                   ))}
@@ -288,5 +288,15 @@ function Showcase({ done, waiting }: { done: number; waiting: number }) {
         </>
       )}
     </div>
+  );
+}
+
+/** The order's text area: tap opens it, a long press (or right-click on PC) goes straight to editing. */
+function PressButton({ onTap, onLong, children }: { onTap: () => void; onLong: () => void; children: React.ReactNode }) {
+  const lp = useLongPress(onLong);
+  return (
+    <button {...lp} onClick={() => { if (!lp.wasLong()) onTap(); }} style={{ all: 'unset', flex: 1, display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, cursor: 'pointer', WebkitTouchCallout: 'none', userSelect: 'none' }}>
+      {children}
+    </button>
   );
 }
