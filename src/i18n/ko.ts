@@ -1,5 +1,5 @@
 export const ko = {
-  appName: '말랑 타이쿤 플래너',
+  appName: '플래너',
   // tabs
   tabHome: '내 가게',
   tabToday: '오늘의 주문',
@@ -379,7 +379,7 @@ export const ko = {
   gcalDeleteYes: "삭제할게요",
   gcalNeedRefresh: "연결이 만료됐어요. 구글 캘린더 새로고침을 먼저 눌러 주세요.",
   gcalUntitled: "(제목 없음)",
-  gcalNote: "말랑 플래너에서 만든 일정",
+  gcalNote: "플래너에서 만든 일정",
   gcalErrApi: "구글 클라우드에서 Google Calendar API가 아직 꺼져 있어요.",
   gcalErrDenied: "캘린더 권한을 허용하지 않았어요. 다시 연결하면서 체크해 주세요.",
   gcalErrMismatch: "로그인한 구글 계정과 같은 계정을 골라 주세요.",

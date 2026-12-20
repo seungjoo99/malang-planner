@@ -1,6 +1,6 @@
 {
-  "name": "말랑 타이쿤 플래너",
-  "short_name": "말랑 플래너",
+  "name": "플래너",
+  "short_name": "플래너",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

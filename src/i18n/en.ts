@@ -1,7 +1,7 @@
 import type { Dict } from './ko';
 
 export const en: Dict = {
-  appName: 'Malang Tycoon Planner',
+  appName: 'Planner',
   tabHome: 'My Shop',
   tabToday: "Today's Orders",
   tabCalendar: 'Calendar',
@@ -368,7 +368,7 @@ export const en: Dict = {
   gcalDeleteYes: "Delete",
   gcalNeedRefresh: "The connection expired. Tap Refresh Google Calendar first.",
   gcalUntitled: "(no title)",
-  gcalNote: "Made in Malang Planner",
+  gcalNote: "Made in Planner",
   gcalErrApi: "Google Calendar API is not turned on in Google Cloud yet.",
   gcalErrDenied: "Calendar access wasn't allowed. Reconnect and tick the boxes.",
   gcalErrMismatch: "Pick the same Google account you're signed in with.",
