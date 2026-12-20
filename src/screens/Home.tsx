@@ -6,6 +6,9 @@ import type { Habit, HabitType, WidgetCfg, WidgetType } from '../data/types';
 import { daysBetween, ddayLabel } from '../logic/dates';
 import { moodFor, reminderLines } from '../logic/reminders';
 import { levelOf, liveStreak, progress, setHabit, todayTasks } from '../logic/rewards';
+import { needsTriage, openDeadlines } from '../logic/planner';
+import { TriageSheet } from '../components/Triage';
+import { SHOP } from '../data/catalog';
 import { ArtView } from '../scene/Art';
 import { CoinIcon, Icon, Sheet, StarIcon, useFx, useLongPress, useWidth } from '../components/ui';
 import { formatDay } from '../i18n';
@@ -75,7 +78,7 @@ export function ShopStage({ compact = false }: { compact?: boolean }) {
       {size > 0 && (
         <div
           onClick={() => { setHop(true); window.setTimeout(() => setHop(false), 450); setIdx((i) => i + 1); }}
-          style={{ transform: hop ? 'translateY(-6px)' : 'none', transition: 'transform .2s', cursor: 'pointer' }}
+          style={{ position: 'relative', transform: hop ? 'translateY(-6px)' : 'none', transition: 'transform .2s', cursor: 'pointer' }}
         >
           <ArtView
             name="Shop"
@@ -83,6 +86,11 @@ export function ShopStage({ compact = false }: { compact?: boolean }) {
             props={{ species: p.species, outfit: p.outfit, mood: moodFor(state, today, now), season, progress: desserts, size, shopName: p.shopName }}
             override={{ sign: t(`short_${season}`), seasonName: t(`season_${season}`) }}
           />
+          {(p.deco?.length ?? 0) > 0 && (
+            <div className="deco-row" aria-hidden="true">
+              {p.deco!.map((id) => <span key={id}>{SHOP.find((x) => x.id === id)?.icon}</span>)}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -97,15 +105,15 @@ function renderLine(text: string, strong?: string) {
 
 export function DdayStrip() {
   const { state, t, today } = useStore();
-  const list = upcomingDdays(state.items, today);
+  const list = upcomingDdays(state, today);
   if (!list.length) return null;
   return (
     <div className="hscroll" aria-label={t('ddays')}>
-      {list.map(({ it, n }) => {
+      {list.map(({ it, n, due }) => {
         const tone = n < 0 ? ['#EFE6F7', '#6B4A93'] : n <= 3 ? ['#FFE3DD', '#B23A26'] : n <= 14 ? ['#FDEFD0', '#8A5310'] : ['#E1F3EC', '#2E7D62'];
         return (
           <span key={it.id} className="chip" style={{ background: tone[0] }}>
-            <b style={{ color: tone[1] }}>{ddayLabel(today, it.date)}</b>{it.title}
+            <b style={{ color: tone[1] }}>{ddayLabel(today, due)}</b>{it.title}
           </span>
         );
       })}
@@ -113,10 +121,9 @@ export function DdayStrip() {
   );
 }
 
-function upcomingDdays(items: ReturnType<typeof useStore>['state']['items'], today: string) {
-  return items
-    .filter((it) => (it.kind === 'dday' || it.showDday) && !it.done)
-    .map((it) => ({ it, n: daysBetween(today, it.date) }))
+function upcomingDdays(s: ReturnType<typeof useStore>['state'], today: string) {
+  return openDeadlines(s)
+    .map(({ it, due }) => ({ it, due, n: daysBetween(today, due) }))
     .filter((x) => x.n >= -7)
     .sort((a, b) => (a.n < 0 ? -1000 + a.n : a.n) - (b.n < 0 ? -1000 + b.n : b.n));
 }
@@ -124,6 +131,12 @@ function upcomingDdays(items: ReturnType<typeof useStore>['state']['items'], tod
 export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
   const { state, update, t, today } = useStore();
   const [editing, setEditing] = useState(false);
+  const [triage, setTriage] = useState(false);
+  useEffect(() => {
+    if (needsTriage(state, today)) setTriage(true);
+    // only when the day changes or the app first opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today, !!state.profile]);
   const [habitEdit, setHabitEdit] = useState<HabitType | null>(null);
   const widgets = state.widgets;
   const visible = widgets.filter((w) => w.visible);
@@ -185,6 +198,7 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
         </div>
       )}
       </div>
+      {triage && <TriageSheet onClose={() => setTriage(false)} />}
       {habitEdit && <HabitEditor type={habitEdit} onClose={() => setHabitEdit(null)} />}
       <span className="sr-only">{formatDay(state.settings.lang, today)}</span>
     </div>
@@ -232,7 +246,7 @@ function MiniBtn({ label, icon, onClick, danger }: { label: string; icon: 'up' |
 function ScheduleWidget() {
   const { state, t, today } = useStore();
   const list = state.items
-    .filter((it) => it.date === today && (it.kind === 'event' || it.kind === 'task'))
+    .filter((it) => it.date === today && !it.repeat && !it.missed && (it.kind === 'event' || it.kind === 'task'))
     .sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'));
   return (
     <div className="col">
@@ -251,16 +265,16 @@ function ScheduleWidget() {
 
 function DdayWidget() {
   const { state, t, today } = useStore();
-  const list = upcomingDdays(state.items, today).slice(0, 3);
+  const list = upcomingDdays(state, today).slice(0, 3);
   return (
     <div className="col">
       <h3>{t('ddays')}</h3>
       {list.length === 0 && <span className="muted" style={{ fontSize: 14 }}>{t('noDday')}</span>}
-      {list.map(({ it, n }) => (
+      {list.map(({ it, n, due }) => (
         <div key={it.id} className="row">
-          <span className="title" style={{ fontSize: 18, minWidth: 64, color: n < 0 ? '#6B4A93' : n <= 3 ? '#B23A26' : n <= 14 ? '#8A5310' : '#2E7D62' }}>{ddayLabel(today, it.date)}</span>
+          <span className="title" style={{ fontSize: 18, minWidth: 64, color: n < 0 ? '#6B4A93' : n <= 3 ? '#B23A26' : n <= 14 ? '#8A5310' : '#2E7D62' }}>{ddayLabel(today, due)}</span>
           <span style={{ flex: 1, fontSize: 15 }}>{it.title}</span>
-          <span className="muted" style={{ fontSize: 12 }}>{formatDay(state.settings.lang, it.date)}</span>
+          <span className="muted" style={{ fontSize: 12 }}>{formatDay(state.settings.lang, due)}</span>
         </div>
       ))}
     </div>
@@ -295,7 +309,7 @@ function Ring({ value, target, color }: { value: number; target: number; color: 
   );
 }
 
-function HabitWidget({ type }: { type: HabitType }) {
+export function HabitWidget({ type }: { type: HabitType }) {
   const { state, update, t, today } = useStore();
   const fx = useFx();
   const habits = state.habits.filter((h) => h.type === type);

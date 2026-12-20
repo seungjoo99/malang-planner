@@ -7,7 +7,7 @@ import { HomeScreen } from './screens/Home';
 import { TodayScreen } from './screens/Today';
 import { CalendarScreen } from './screens/Calendar';
 import { ClosetScreen } from './screens/Closet';
-import { RecordsScreen } from './screens/Records';
+import { KitchenScreen } from './screens/Kitchen';
 import { SettingsSheet } from './screens/Settings';
 import type { TKey } from './i18n';
 
@@ -31,16 +31,16 @@ function Background() {
 }
 
 /**
- * Screens sit on a cross: My Shop in the middle, Today's Orders to the left, Calendar to the right,
- * Closet above and Records below. One screen fills the window at a time on every device.
+ * Screens sit on a cross: My Shop in the middle, Today's Orders to the right, Calendar to the left,
+ * the Kitchen (focus timer, weekly records) below and Upstairs (shop, closet, collection) above. One screen fills the window at a time on every device.
  */
 type Pos = { x: -1 | 0 | 1; y: -1 | 0 | 1 };
 const SCREENS: { id: string; pos: Pos; label: TKey; icon: 'home' | 'orders' | 'calendar' | 'closet' | 'records' }[] = [
   { id: 'home', pos: { x: 0, y: 0 }, label: 'tabHome', icon: 'home' },
-  { id: 'today', pos: { x: -1, y: 0 }, label: 'tabToday', icon: 'orders' },
-  { id: 'calendar', pos: { x: 1, y: 0 }, label: 'tabCalendar', icon: 'calendar' },
-  { id: 'closet', pos: { x: 0, y: -1 }, label: 'tabCloset', icon: 'closet' },
-  { id: 'records', pos: { x: 0, y: 1 }, label: 'tabRecords', icon: 'records' },
+  { id: 'today', pos: { x: 1, y: 0 }, label: 'tabToday', icon: 'orders' },
+  { id: 'calendar', pos: { x: -1, y: 0 }, label: 'tabCalendar', icon: 'calendar' },
+  { id: 'closet', pos: { x: 0, y: -1 }, label: 'tabUpstairs', icon: 'closet' },
+  { id: 'kitchen', pos: { x: 0, y: 1 }, label: 'tabKitchen', icon: 'records' },
 ];
 const at = (p: Pos) => SCREENS.find((s) => s.pos.x === p.x && s.pos.y === p.y);
 
@@ -225,7 +225,7 @@ export function App() {
                 {s.id === 'today' && <TodayScreen />}
                 {s.id === 'calendar' && <CalendarScreen />}
                 {s.id === 'closet' && <ClosetScreen />}
-                {s.id === 'records' && <RecordsScreen />}
+                {s.id === 'kitchen' && <KitchenScreen />}
               </section>
             );
           })}

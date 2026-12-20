@@ -16,7 +16,14 @@ export interface Profile {
   streak: number;
   lastClosedDate: string | null;
   createdAt: number;
+  /** Shop items bought with coins. */
+  owned?: string[];
+  /** Shop decorations currently on show. */
+  deco?: string[];
 }
+
+/** How a repeating to-do comes back: every day, on chosen weekdays (0 = Sunday), or every N days. */
+export type Repeat = { kind: 'daily' } | { kind: 'weekly'; days: number[] } | { kind: 'every'; n: number };
 
 export interface Step {
   title: string;
@@ -39,6 +46,18 @@ export interface Item {
   /** Show on the D-day strip and in reminders. */
   showDday: boolean;
   createdAt: number;
+  /** Deadline (YYYY-MM-DD), kept apart from the day it is planned for. D-days count to this. */
+  due?: string;
+  /** Set on a repeating template; the template itself never shows as an order. */
+  repeat?: Repeat;
+  /** Copy of a repeating template made for one day. */
+  seriesId?: string;
+  /** Step task made by working back from a bigger deadline. */
+  parentId?: string;
+  /** A deadline the person said they missed: kept as a record, no reward, no penalty. */
+  missed?: boolean;
+  /** Repeat templates stop making copies after this day (when deleted from "this day on"). */
+  until?: string;
 }
 
 export type HabitType = 'exercise' | 'meal';
@@ -66,6 +85,37 @@ export interface DayLog {
   coinsEarned: number;
   starsEarned: number;
   closed: boolean;
+  /** Stars given per task id today (one per task, up to the daily cap). */
+  starsByTask?: Record<string, number>;
+  /** Morning triage done for this day. */
+  triaged?: boolean;
+  /** Day off: repeats rest and the streak is kept. */
+  off?: boolean;
+  /** Focus minutes baked per category. */
+  focus?: Partial<Record<Category, number>>;
+  /** Whole completions shown so far today (first gets the long show). */
+  shows?: number;
+}
+
+/** A painted stretch on the calendar: a rotation, an exam block, a holiday. */
+export interface Period {
+  id: string;
+  label: string;
+  start: string;
+  end: string;
+  color: string;
+  /** normal, light (50% goal) or off (day off every day). */
+  mode: 'normal' | 'light' | 'off';
+}
+
+/** The focus baking timer in progress. Kept in state so a reload doesn't lose it. */
+export interface FocusRun {
+  startedAt: number;
+  minutes: number;
+  itemId?: string;
+  category: Category;
+  /** Set when the person left the app for a while: the batch comes out a bit burnt. */
+  burnt?: boolean;
 }
 
 export interface Settings {
@@ -87,6 +137,8 @@ export interface AppState {
   dayLogs: Record<string, DayLog>;
   widgets: WidgetCfg[];
   dex: Record<string, string>;
+  periods?: Period[];
+  focus?: FocusRun | null;
   settings: Settings;
   updatedAt: number;
 }

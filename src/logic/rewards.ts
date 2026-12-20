@@ -5,6 +5,7 @@
 import { DEX_STARS, LEVEL_STARS, MAX_LEVEL, REWARD } from '../data/catalog';
 import type { AppState, DayLog, Item } from '../data/types';
 import { addDays } from './dates';
+import { isLight, isOff } from './planner';
 
 export function emptyDayLog(): DayLog {
   return { coinsByTask: {}, paidCount: 0, chests: [], coinsEarned: 0, starsEarned: 0, closed: false };
@@ -17,8 +18,8 @@ export function dayLog(s: AppState, day: string): DayLog {
 /** Tasks that line up at the shop today: planned for today, done today, or left over from earlier days. */
 export function todayTasks(s: AppState, day: string): Item[] {
   return s.items
-    .filter((it) => it.kind === 'task')
-    .filter((it) => (it.done ? it.doneDate === day : it.date <= day))
+    .filter((it) => it.kind === 'task' && !it.repeat && !it.missed)
+    .filter((it) => (it.done ? it.doneDate === day : it.seriesId ? it.date === day : it.date <= day))
     .sort((a, b) => Number(a.done) - Number(b.done) || (a.time ?? '99').localeCompare(b.time ?? '99') || a.createdAt - b.createdAt);
 }
 
@@ -31,8 +32,10 @@ export function progress(s: AppState, day: string) {
   const list = todayTasks(s, day).filter((t) => t.done || t.date === day);
   const done = list.filter((t) => t.done).length;
   const total = list.length;
-  const pct = total === 0 ? 0 : Math.round((done / total) * 100);
-  return { done, total, pct };
+  // on a light day (painted period) half the orders count as a full day
+  const goal = isLight(s, day) ? Math.max(1, Math.ceil(total / 2)) : total;
+  const pct = total === 0 ? 0 : Math.min(100, Math.round((done / goal) * 100));
+  return { done, total, pct, goal };
 }
 
 export function levelOf(stars: number) {
@@ -50,7 +53,7 @@ function withDay(s: AppState, day: string, f: (d: DayLog) => DayLog): AppState {
 
 function addWallet(s: AppState, coins: number, stars: number, day: string): AppState {
   if (!s.profile) return s;
-  const profile = { ...s.profile, coins: Math.max(0, s.profile.coins + coins), stars: s.profile.stars + stars };
+  const profile = { ...s.profile, coins: Math.max(0, s.profile.coins + coins), stars: Math.max(0, s.profile.stars + stars) };
   let dex = s.dex;
   for (const n of DEX_STARS) {
     if (profile.stars >= n && !dex[String(n)]) dex = { ...dex, [String(n)]: day };
@@ -62,11 +65,13 @@ export function taskCoins(it: Item): number {
   return REWARD.taskCoins + REWARD.stepCoins * it.steps.length;
 }
 
-export function completeTask(s: AppState, id: string, day: string): { state: AppState; coins: number } {
+export function completeTask(s: AppState, id: string, day: string): { state: AppState; coins: number; stars: number; first: boolean } {
   const it = s.items.find((x) => x.id === id);
-  if (!it || it.done) return { state: s, coins: 0 };
+  if (!it || it.done) return { state: s, coins: 0, stars: 0, first: false };
   const log = dayLog(s, day);
   const coins = log.paidCount < REWARD.maxPaidTasksPerDay ? taskCoins(it) : 0;
+  const starsSoFar = Object.values(log.starsByTask ?? {}).reduce((a, b) => a + b, 0);
+  const stars = starsSoFar < REWARD.maxTaskStarsPerDay ? REWARD.taskStars : 0;
   let next: AppState = {
     ...s,
     items: s.items.map((x) => (x.id === id ? { ...x, done: true, doneDate: day, steps: x.steps.map((st) => ({ ...st, done: true })) } : x)),
@@ -74,11 +79,14 @@ export function completeTask(s: AppState, id: string, day: string): { state: App
   next = withDay(next, day, (d) => ({
     ...d,
     coinsByTask: { ...d.coinsByTask, [id]: coins },
+    starsByTask: { ...(d.starsByTask ?? {}), [id]: stars },
     paidCount: d.paidCount + (coins > 0 ? 1 : 0),
     coinsEarned: d.coinsEarned + coins,
+    starsEarned: d.starsEarned + stars,
+    shows: (d.shows ?? 0) + 1,
   }));
-  next = addWallet(next, coins, 0, day);
-  return { state: next, coins };
+  next = addWallet(next, coins, stars, day);
+  return { state: next, coins, stars, first: (log.shows ?? 0) === 0 };
 }
 
 /** Undo a completion: coins paid for it today come back out; opened chests stay opened. */
@@ -88,15 +96,17 @@ export function undoTask(s: AppState, id: string, day: string): AppState {
   const paidDay = it.doneDate ?? day;
   const log = dayLog(s, paidDay);
   const coins = log.coinsByTask[id] ?? 0;
+  const stars = log.starsByTask?.[id] ?? 0;
   let next: AppState = {
     ...s,
     items: s.items.map((x) => (x.id === id ? { ...x, done: false, doneDate: undefined, steps: x.steps.map((st) => ({ ...st, done: false })) } : x)),
   };
   next = withDay(next, paidDay, (d) => {
     const { [id]: _drop, ...rest } = d.coinsByTask;
-    return { ...d, coinsByTask: rest, paidCount: Math.max(0, d.paidCount - (coins > 0 ? 1 : 0)), coinsEarned: Math.max(0, d.coinsEarned - coins) };
+    const { [id]: _dropS, ...restS } = d.starsByTask ?? {};
+    return { ...d, coinsByTask: rest, starsByTask: restS, paidCount: Math.max(0, d.paidCount - (coins > 0 ? 1 : 0)), coinsEarned: Math.max(0, d.coinsEarned - coins), starsEarned: Math.max(0, d.starsEarned - stars) };
   });
-  return addWallet(next, -coins, 0, day);
+  return addWallet(next, -coins, -stars, day);
 }
 
 export function toggleStep(s: AppState, id: string, idx: number): AppState {
@@ -160,7 +170,7 @@ export function closeDay(s: AppState, day: string): AppState {
   if (!s.profile) return s;
   const last = s.profile.lastClosedDate;
   let streak = s.profile.streak;
-  if (last !== day) streak = last === addDays(day, -1) ? streak + 1 : 1;
+  if (last !== day) streak = last === prevWorkday(s, day) ? streak + 1 : 1;
   const next = withDay(s, day, (d) => ({ ...d, closed: true }));
   return { ...next, profile: { ...next.profile!, streak, lastClosedDate: day } };
 }
@@ -169,5 +179,17 @@ export function closeDay(s: AppState, day: string): AppState {
 export function liveStreak(s: AppState, day: string): number {
   const p = s.profile;
   if (!p || !p.lastClosedDate) return 0;
-  return p.lastClosedDate === day || p.lastClosedDate === addDays(day, -1) ? p.streak : 0;
+  return p.lastClosedDate === day || p.lastClosedDate === prevWorkday(s, day) ? p.streak : 0;
+}
+
+/** The last day before this one that wasn't a day off (days off don't break a streak). */
+export function prevWorkday(s: AppState, day: string): string {
+  let d = addDays(day, -1);
+  for (let i = 0; i < 60 && isOff(s, d); i++) d = addDays(d, -1);
+  return d;
+}
+
+/** Turn today's day off on or off. */
+export function setDayOff(s: AppState, day: string, off: boolean): AppState {
+  return withDay(s, day, (d) => ({ ...d, off }));
 }

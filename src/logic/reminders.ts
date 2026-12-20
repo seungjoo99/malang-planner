@@ -1,4 +1,5 @@
 /** What the character says in its speech bubble, most urgent first. */
+import { isOff, openDeadlines, usualLoad } from './planner';
 import type { T } from '../i18n';
 import type { AppState, Lang, Species } from '../data/types';
 import { daysBetween, minutesOf } from './dates';
@@ -31,9 +32,8 @@ export function reminderLines(s: AppState, today: string, now: Date, t: T): Line
     }
   }
   // 2. due today / 3. D-3 or closer
-  const deadlines = s.items
-    .filter((it) => !it.done && (it.kind === 'dday' || it.showDday))
-    .map((it) => ({ it, n: daysBetween(today, it.date) }))
+  const deadlines = openDeadlines(s)
+    .map(({ it, due }) => ({ it, n: daysBetween(today, due) }))
     .filter((x) => x.n >= -7 && x.n <= 3)
     .sort((a, b) => a.n - b.n);
   for (const { it, n } of deadlines) {
@@ -51,6 +51,10 @@ export function reminderLines(s: AppState, today: string, now: Date, t: T): Line
   if (hour >= 17 && ex.length) out.push({ text: ko ? `${ex[0].name} 아직이야. 잠깐 몸 좀 풀자${tail}` : `${ex[0].name} isn't done yet. Quick stretch?${tail}` });
   // 5. cheering
   const pr = progress(s, today);
+  const usual = usualLoad(s, today);
+  if (pr.total - pr.done >= 4 && usual > 0 && pr.total >= Math.max(6, usual * 1.5)) out.push({ text: t('tooMany') + tail });
+  if (isOff(s, today)) out.unshift({ text: ko ? `오늘은 휴무야. 푹 쉬자${tail}` : `Day off today. Rest well${tail}` });
+  if (now.getDay() === 0 && hour >= 19) out.push({ text: ko ? `일요일 밤이야. 달력에서 주간 정산 보자${tail}` : `Sunday night: check the weekly summary in Calendar${tail}` });
   const streak = liveStreak(s, today);
   if (hour >= 23 || hour < 4) out.push({ text: ko ? `벌써 늦었어. 오늘은 영업 마감하고 푹 자자${tail}` : `It's late. Close the shop and get some rest${tail}` });
   if (pr.total > 0 && pr.done === pr.total) out.push({ text: t('cheerAll') + tail });

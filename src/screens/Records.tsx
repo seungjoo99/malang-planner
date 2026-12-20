@@ -3,7 +3,8 @@ import { addDays, parseYmd } from '../logic/dates';
 import { dayLog, levelOf, liveStreak } from '../logic/rewards';
 import { formatDay } from '../i18n';
 
-export function RecordsScreen() {
+/** This week's records, shown in the Kitchen under the timer. */
+export function RecordsBody() {
   const { state, t, today } = useStore();
   const lang = state.settings.lang;
   const p = state.profile!;
@@ -15,11 +16,12 @@ export function RecordsScreen() {
   const totalCoins = Object.values(state.dayLogs).reduce((a, d) => a + d.coinsEarned, 0);
   const weekCoins = days.reduce((a, d) => a + dayLog(state, d).coinsEarned, 0);
   const lv = levelOf(p.stars);
+  const focusWeek = days.reduce((a, d) => a + Object.values(dayLog(state, d).focus ?? {}).reduce((x, y) => x + (y ?? 0), 0), 0);
   const wd = t('weekdays').split('|');
   return (
-    <div className="page-inner">
-      <div className="col" style={{ gap: 2, minHeight: 52 }}>
-        <h1 className="title" style={{ margin: 0, fontSize: 26 }}>{t('recordsTitle')}</h1>
+    <>
+      <div className="col" style={{ gap: 2, marginTop: 6 }}>
+        <h2 className="title" style={{ margin: 0, fontSize: 22 }}>{t('recordsTitle')}</h2>
         <span className="muted" style={{ fontSize: 14 }}>{formatDay(lang, days[0])} – {formatDay(lang, today)}</span>
       </div>
       <div className="card col" style={{ gap: 12 }}>
@@ -39,8 +41,9 @@ export function RecordsScreen() {
         <Stat label={t('bestStreak')} value={t('settleDays', { n: liveStreak(state, today) })} />
         <Stat label={t('totalServed')} value={String(totalServed)} />
         <Stat label={t('totalCoins')} value={totalCoins.toLocaleString()} />
+        <Stat label={t('focusWeek')} value={`${focusWeek}${t('minShort')}`} />
       </div>
-    </div>
+    </>
   );
 }
 

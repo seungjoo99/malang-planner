@@ -3,6 +3,7 @@ import { makeT, type T } from '../i18n';
 import { logicalDay, seasonOf } from '../logic/dates';
 import { cloudEnabled, saveState, signInWithGoogle, signOutCloud, subscribeState, watchUser, type CloudUser } from './cloud';
 import { emptyState, normalize } from './defaults';
+import { ensureDay } from '../logic/planner';
 import type { AppState, Season } from './types';
 
 const GUEST_KEY = 'malang:guest';
@@ -137,6 +138,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const update = useCallback((f: (s: AppState) => AppState) => {
     setState((s) => ({ ...f(s), updatedAt: Date.now() }));
   }, []);
+
+  // today's copies of repeating to-dos (and again after a day off is switched back on)
+  const offToday = !!state.dayLogs[today]?.off;
+  const hasProfile = !!state.profile;
+  const itemCount = state.items.length;
+  useEffect(() => {
+    if (!hasProfile) return;
+    setState((s) => {
+      const n = ensureDay(s, today);
+      return n === s ? s : { ...n, updatedAt: Date.now() };
+    });
+  }, [today, offToday, hasProfile, itemCount]);
 
   const replace = useCallback((s: AppState) => setState({ ...normalize(s), updatedAt: Date.now() }), []);
 

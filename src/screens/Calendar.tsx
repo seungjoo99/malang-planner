@@ -5,8 +5,12 @@ import type { Item } from '../data/types';
 import { formatDay, monthName } from '../i18n';
 import { addDays, daysBetween, ddayLabel, monthGrid, parseYmd } from '../logic/dates';
 import { dayLog } from '../logic/rewards';
+import { copyId, deadlineOf, openDeadlines, periodOn, repeatsOn, weekStart, weekStats } from '../logic/planner';
+import { CATEGORIES, PERIOD_COLORS } from '../data/catalog';
+import { newId } from '../data/defaults';
+import type { Period } from '../data/types';
+import { Icon, Sheet } from '../components/ui';
 import { gcalUrl, ItemSheet } from '../components/ItemSheet';
-import { Icon } from '../components/ui';
 
 export function CalendarScreen() {
   const { state, t, today } = useStore();
@@ -17,12 +21,30 @@ export function CalendarScreen() {
   });
   const [selected, setSelected] = useState(today);
   const [sheet, setSheet] = useState<{ item?: Item } | null>(null);
+  const [week, setWeek] = useState(false);
+  const [paint, setPaint] = useState<{ p?: Period } | null>(null);
+  const goDay = (d: string) => {
+    const x = parseYmd(d);
+    setCursor({ y: x.getFullYear(), m: x.getMonth() });
+    setSelected(d);
+  };
   const grid = monthGrid(cursor.y, cursor.m);
   const byDay = new Map<string, Item[]>();
+  const put = (d: string, it: Item) => {
+    const list = byDay.get(d) ?? [];
+    if (!list.some((x) => x.id === it.id)) list.push(it);
+    byDay.set(d, list);
+  };
   for (const it of state.items) {
-    const list = byDay.get(it.date) ?? [];
-    list.push(it);
-    byDay.set(it.date, list);
+    if (it.repeat || (it.seriesId && it.missed)) continue;
+    put(it.date, it);
+    // a to-do with its own deadline also shows on the deadline day
+    if (it.due && it.due !== it.date) put(it.due, it);
+  }
+  // repeats show ahead of time on the days they will come back (copies are made on the day)
+  for (const d of grid) {
+    if (d <= today) continue;
+    for (const tpl of state.items) if (tpl.repeat && repeatsOn(tpl, d)) put(d, { ...tpl, id: copyId(tpl.id, d), date: d, seriesId: tpl.id, repeat: undefined });
   }
   const shift = (n: number) => setCursor(({ y, m }) => {
     const d = new Date(y, m + n, 1);
@@ -57,9 +79,10 @@ export function CalendarScreen() {
             const dow = i % 7;
             const isToday = d === today;
             const isSel = d === selected;
-            const hasDday = items.some((x) => x.kind === 'dday' || x.showDday);
+            const hasDday = items.some((x) => deadlineOf(x) === d);
+            const per = periodOn(state, d);
             return (
-              <button key={d} className="cal-cell" onClick={() => setSelected(d)} onDoubleClick={() => { setSelected(d); setSheet({}); }} aria-label={formatDay(lang, d)} aria-pressed={isSel} style={{ opacity: inMonth ? 1 : 0.35 }}>
+              <button key={d} className="cal-cell" onClick={() => setSelected(d)} onDoubleClick={() => { setSelected(d); setSheet({}); }} aria-label={formatDay(lang, d)} aria-pressed={isSel} title={per?.label} style={{ opacity: inMonth ? 1 : 0.35, background: per ? per.color : undefined, borderRadius: per ? 0 : undefined }}>
                 <span className="cal-num" style={{ background: isToday ? 'var(--gold)' : 'transparent', borderColor: isSel ? 'var(--red)' : 'transparent', color: isToday ? 'var(--choco)' : dow === 0 ? '#B23A26' : dow === 6 ? '#3E4C7A' : 'var(--choco)' }}>
                   {parseYmd(d).getDate()}
                 </span>
@@ -83,7 +106,8 @@ export function CalendarScreen() {
           <div key={it.id} className="row">
             <span style={{ width: 10, height: 10, borderRadius: '50%', background: CATEGORY_COLOR[it.category].dot, flex: 'none' }} />
             <button onClick={() => setSheet({ item: it })} style={{ all: 'unset', flex: 1, cursor: 'pointer', fontSize: 15, minHeight: 36, display: 'flex', alignItems: 'center', gap: 6, textDecoration: it.done ? 'line-through' : 'none', minWidth: 0 }}>
-              {(it.kind === 'dday' || it.showDday) && <span className="tag" style={{ background: '#FFE3DD', color: '#B23A26' }}>D-day</span>}
+              {deadlineOf(it) === selected && <span className="tag" style={{ background: '#FFE3DD', color: '#B23A26' }}>{t('dueTag')}</span>}
+              {it.seriesId && <span className="tag" style={{ background: '#E1F3EC', color: '#2E7D62' }}>↻</span>}
               {it.kind === 'task' && <span className="tag" style={{ background: 'var(--line2)' }}>{t('kind_task')}</span>}
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.title}</span>
             </button>
@@ -99,9 +123,25 @@ export function CalendarScreen() {
         <Icon name="plus" size={18} stroke={3} /> {t('addItem')}
       </button>
 
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <button className="btn btn-outline" style={{ flex: 1, minWidth: 140 }} onClick={() => setWeek(true)}>📊 {t('weekSummary')}</button>
+        <button className="btn btn-outline" style={{ flex: 1, minWidth: 140 }} onClick={() => setPaint({})}>🖍️ {t('paintPeriod')}</button>
+      </div>
+      {(state.periods ?? []).filter((p) => p.end >= today).length > 0 && (
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+          {(state.periods ?? []).filter((p) => p.end >= today).sort((a, b) => a.start.localeCompare(b.start)).map((p) => (
+            <button key={p.id} className="tag" onClick={() => setPaint({ p })} style={{ background: p.color, color: 'var(--choco)', border: 'none', minHeight: 30, fontSize: 13, cursor: 'pointer' }}>
+              {p.label} · {p.start.slice(5).replace('-', '/')}–{p.end.slice(5).replace('-', '/')}{p.mode !== 'normal' ? ` · ${t(`pm_${p.mode}` as never)}` : ''}
+            </button>
+          ))}
+        </div>
+      )}
+
       <WeekStamps />
       <UpcomingDdays onOpen={(it) => setSheet({ item: it })} />
       {sheet && <ItemSheet initial={sheet.item} date={selected} onClose={() => setSheet(null)} />}
+      {week && <WeekSummary onClose={() => setWeek(false)} onNextWeek={(d) => { setWeek(false); goDay(d); }} />}
+      {paint && <PeriodSheet initial={paint.p} onClose={() => setPaint(null)} />}
     </div>
   );
 }
@@ -147,24 +187,130 @@ function WeekStamps() {
 
 function UpcomingDdays({ onOpen }: { onOpen: (it: Item) => void }) {
   const { state, t, today } = useStore();
-  const list = state.items
-    .filter((it) => (it.kind === 'dday' || it.showDday) && !it.done && daysBetween(today, it.date) >= 0)
-    .sort((a, b) => a.date.localeCompare(b.date))
+  const list = openDeadlines(state)
+    .filter((x) => daysBetween(today, x.due) >= 0)
     .slice(0, 5);
   if (!list.length) return null;
   return (
     <div className="card col" style={{ gap: 8, borderRadius: 24 }}>
       <h3>{t('upcomingDdays')}</h3>
-      {list.map((it) => {
-        const n = daysBetween(today, it.date);
+      {list.map(({ it, due }) => {
+        const n = daysBetween(today, due);
         return (
           <button key={it.id} onClick={() => onOpen(it)} className="row" style={{ all: 'unset', display: 'flex', alignItems: 'center', gap: 10, minHeight: 40, cursor: 'pointer' }}>
-            <span className="title" style={{ fontSize: 18, minWidth: 64, color: n <= 3 ? '#B23A26' : n <= 14 ? '#8A5310' : '#2E7D62' }}>{ddayLabel(today, it.date)}</span>
+            <span className="title" style={{ fontSize: 18, minWidth: 64, color: n <= 3 ? '#B23A26' : n <= 14 ? '#8A5310' : '#2E7D62' }}>{ddayLabel(today, due)}</span>
             <span style={{ flex: 1, fontSize: 15 }}>{it.title}</span>
-            <span className="muted" style={{ fontSize: 13 }}>{formatDay(state.settings.lang, it.date)}</span>
+            <span className="muted" style={{ fontSize: 13 }}>{formatDay(state.settings.lang, due)}</span>
           </button>
         );
       })}
     </div>
+  );
+}
+
+/** Weekly summary: what sold, where the time went, what was missed, what's due next week. */
+function WeekSummary({ onClose, onNextWeek }: { onClose: () => void; onNextWeek: (day: string) => void }) {
+  const { state, t, today } = useStore();
+  const lang = state.settings.lang;
+  const start = weekStart(today);
+  const w = weekStats(state, start);
+  const catTotal = Math.max(1, Object.values(w.byCat).reduce((a, b) => a + (b ?? 0), 0));
+  const focusTotal = Object.values(w.focus).reduce((a, b) => a + (b ?? 0), 0);
+  return (
+    <Sheet title={t('weekSummary')} onClose={onClose}>
+      <span className="muted" style={{ fontSize: 14, marginTop: -8 }}>{formatDay(lang, w.days[0])} – {formatDay(lang, w.days[6])}</span>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+        <Mini label={t('wsServed')} value={String(w.total)} />
+        <Mini label={t('wsFocus')} value={`${focusTotal}${t('minShort')}`} />
+        <Mini label={t('wsCoins')} value={`+${w.coins}`} />
+      </div>
+      <div className="col" style={{ gap: 6 }}>
+        <span className="label">{t('wsMix')}</span>
+        {w.total === 0 && <span className="muted" style={{ fontSize: 14 }}>{t('wsNone')}</span>}
+        {w.total > 0 && (
+          <div style={{ display: 'flex', height: 18, borderRadius: 9, overflow: 'hidden' }}>
+            {CATEGORIES.filter((c) => w.byCat[c]).map((c) => <div key={c} title={t(`cat_${c}` as never)} style={{ width: `${((w.byCat[c] ?? 0) / catTotal) * 100}%`, background: CATEGORY_COLOR[c].dot }} />)}
+          </div>
+        )}
+        <div className="row" style={{ flexWrap: 'wrap', gap: 10, fontSize: 13 }}>
+          {CATEGORIES.filter((c) => w.byCat[c] || w.focus[c]).map((c) => (
+            <span key={c} className="row" style={{ gap: 4 }}>
+              <span style={{ width: 10, height: 10, borderRadius: 5, background: CATEGORY_COLOR[c].dot }} />
+              {t(`cat_${c}` as never)} {w.byCat[c] ?? 0}{w.focus[c] ? ` · ${w.focus[c]}${t('minShort')}` : ''}
+            </span>
+          ))}
+        </div>
+      </div>
+      {w.missed.length > 0 && (
+        <div className="col" style={{ gap: 4 }}>
+          <span className="label">{t('wsMissed')}</span>
+          {w.missed.map((it) => <span key={it.id} style={{ fontSize: 14 }}>· {it.title}</span>)}
+        </div>
+      )}
+      <div className="col" style={{ gap: 4 }}>
+        <span className="label">{t('wsNext')}</span>
+        {w.next.length === 0 && <span className="muted" style={{ fontSize: 14 }}>{t('wsNoNext')}</span>}
+        {w.next.map(({ it, due }) => <span key={it.id} style={{ fontSize: 14 }}><b className="title" style={{ fontWeight: 400, color: '#B23A26' }}>{ddayLabel(today, due)}</b> {it.title}</span>)}
+      </div>
+      <button className="btn btn-gold" onClick={() => onNextWeek(addDays(start, 7))}>{t('wsPrep')}</button>
+    </Sheet>
+  );
+}
+
+function Mini({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="card col" style={{ gap: 2, alignItems: 'center', padding: 10, boxShadow: 'none', background: '#FFF7EA' }}>
+      <span className="muted" style={{ fontSize: 13 }}>{label}</span>
+      <span className="title" style={{ fontSize: 22 }}>{value}</span>
+    </div>
+  );
+}
+
+/** Paint a stretch of days: a rotation, an exam block. It can be a normal, light (50%) or off period. */
+function PeriodSheet({ initial, onClose }: { initial?: Period; onClose: () => void }) {
+  const { update, t, today } = useStore();
+  const [label, setLabel] = useState(initial?.label ?? '');
+  const [start, setStart] = useState(initial?.start ?? today);
+  const [end, setEnd] = useState(initial?.end ?? addDays(today, 13));
+  const [color, setColor] = useState(initial?.color ?? PERIOD_COLORS[0]);
+  const [mode, setMode] = useState<Period['mode']>(initial?.mode ?? 'normal');
+  const [err, setErr] = useState('');
+  const save = () => {
+    if (!label.trim()) return setErr(t('needTitle'));
+    if (end < start) return setErr(t('periodOrder'));
+    const p: Period = { id: initial?.id ?? newId(), label: label.trim(), start, end, color, mode };
+    update((s) => ({ ...s, periods: [...(s.periods ?? []).filter((x) => x.id !== p.id), p] }));
+    onClose();
+  };
+  const remove = () => {
+    update((s) => ({ ...s, periods: (s.periods ?? []).filter((x) => x.id !== initial?.id) }));
+    onClose();
+  };
+  return (
+    <Sheet title={t('paintPeriod')} onClose={onClose}>
+      <label className="col" style={{ gap: 6 }}>
+        <span className="label">{t('periodName')}</span>
+        <input className="input" value={label} maxLength={20} placeholder={t('periodPh')} onChange={(e) => { setLabel(e.target.value); setErr(''); }} />
+        {err && <span style={{ color: '#B23A26', fontSize: 13 }}>{err}</span>}
+      </label>
+      <div className="row">
+        <label className="col" style={{ gap: 6, flex: 1 }}><span className="label">{t('periodStart')}</span><input className="input" type="date" value={start} onChange={(e) => e.target.value && setStart(e.target.value)} /></label>
+        <label className="col" style={{ gap: 6, flex: 1 }}><span className="label">{t('periodEnd')}</span><input className="input" type="date" value={end} min={start} onChange={(e) => e.target.value && setEnd(e.target.value)} /></label>
+      </div>
+      <div className="row" style={{ gap: 8 }}>
+        {PERIOD_COLORS.map((c) => <button key={c} aria-label={c} aria-pressed={color === c} onClick={() => setColor(c)} style={{ width: 36, height: 36, borderRadius: 18, background: c, border: `3px solid ${color === c ? 'var(--choco)' : 'transparent'}` }} />)}
+      </div>
+      <div className="col" style={{ gap: 6 }}>
+        <span className="label">{t('periodMode')}</span>
+        <div className="seg">
+          {(['normal', 'light', 'off'] as const).map((m) => <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>{t(`pm_${m}` as never)}</button>)}
+        </div>
+        <span className="muted" style={{ fontSize: 13 }}>{t(`pmHint_${mode}` as never)}</span>
+      </div>
+      <div className="row">
+        {initial && <button className="btn btn-white" style={{ color: '#B23A26' }} onClick={remove}>{t('delete')}</button>}
+        <button className="btn btn-gold" style={{ flex: 1 }} onClick={save}>{t('save')}</button>
+      </div>
+    </Sheet>
   );
 }

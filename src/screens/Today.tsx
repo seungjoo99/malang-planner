@@ -3,7 +3,10 @@ import { CATEGORY_COLOR, REWARD } from '../data/catalog';
 import { useStore } from '../data/store';
 import type { Item } from '../data/types';
 import { formatDay } from '../i18n';
-import { activeChests, closeDay, completeTask, dayLog, isCarriedOver, liveStreak, openChest, progress, readyChests, taskCoins, todayTasks, toggleStep, undoTask } from '../logic/rewards';
+import { activeChests, closeDay, completeTask, dayLog, isCarriedOver, liveStreak, openChest, progress, readyChests, setDayOff, taskCoins, todayTasks, toggleStep, undoTask } from '../logic/rewards';
+import { deadlineOf, isLight, isOff, periodOn, repeatLabel, sideMenus } from '../logic/planner';
+import { ddayLabel } from '../logic/dates';
+import { HabitWidget } from './Home';
 import { moodFor } from '../logic/reminders';
 import { ArtView, Character } from '../scene/Art';
 import { Dessert } from '../scene/Dessert';
@@ -27,14 +30,20 @@ export function TodayScreen() {
   const log = dayLog(state, today);
   const [sheet, setSheet] = useState<{ item?: Item } | null>(null);
   const [making, setMaking] = useState<{ coins: number; key: number } | null>(null);
+  const [quick, setQuick] = useState<{ coins: number; stars: number; key: number; v: number } | null>(null);
+  const off = isOff(state, today);
+  const light = isLight(state, today);
+  const period = periodOn(state, today);
   const [open, setOpen] = useState<string | null>(null);
   const [settle, setSettle] = useState(false);
 
   const complete = (it: Item) => {
-    const { coins } = completeTask(state, it.id, today);
+    const { coins, stars, first } = completeTask(state, it.id, today);
     update((s) => completeTask(s, it.id, today).state);
     navigator.vibrate?.([20, 40, 30]);
-    setMaking({ coins, key: Date.now() });
+    // the day's first order gets the full baking show; later ones a short one, three kinds in turn
+    if (first) setMaking({ coins, key: Date.now() });
+    else setQuick({ coins, stars, key: Date.now(), v: (dayLog(state, today).shows ?? 1) % 3 });
   };
 
   const chest = (at: number, e: React.MouseEvent) => {
@@ -58,8 +67,21 @@ export function TodayScreen() {
           <h1 className="title" style={{ margin: 0, fontSize: 26 }}>{t('todayTitle')}</h1>
           <span className="muted" style={{ fontSize: 14 }}>{formatDay(state.settings.lang, today)}</span>
         </div>
-        <button className="btn btn-red btn-icon" aria-label={t('add')} onClick={() => setSheet({})}><Icon name="plus" stroke={3} /></button>
+        <div className="row" style={{ gap: 6 }}>
+          <button className="btn btn-outline" style={{ height: 40, fontSize: 14, padding: '0 12px' }} aria-pressed={off} onClick={() => update((s) => setDayOff(s, today, !dayLog(s, today).off))}>{off ? t('dayOffEnd') : t('dayOff')}</button>
+          <button className="btn btn-red btn-icon" aria-label={t('add')} onClick={() => setSheet({})}><Icon name="plus" stroke={3} /></button>
+        </div>
       </div>
+
+      {(off || period) && (
+        <div className="card row" style={{ gap: 10, borderRadius: 20, background: off ? '#EFE6F7' : period!.color, boxShadow: 'none' }}>
+          <span style={{ fontSize: 22 }} aria-hidden="true">{off ? '🌙' : light ? '🍃' : '📌'}</span>
+          <span style={{ fontSize: 14, lineHeight: 1.4 }}>
+            {period && <b className="title" style={{ fontWeight: 400 }}>{period.label} · </b>}
+            {off ? t('dayOffNote') : light ? t('lightNote', { n: pr.goal }) : t('periodNote')}
+          </span>
+        </div>
+      )}
 
       <div className="card col" style={{ gap: 12, borderRadius: 24 }}>
         <div className="row" style={{ gap: 12 }}>
@@ -109,6 +131,8 @@ export function TodayScreen() {
                     <span className="tag" style={{ background: cat.bg, color: cat.fg }}>{t(`cat_${it.category}` as never)}</span>
                     {carried && <span className="tag" style={{ background: '#FDEFD0', color: '#8A5310' }}>{t('regular')}</span>}
                     {it.time && <span className="title muted" style={{ fontSize: 12 }}>{it.time}</span>}
+                    {it.seriesId && <span className="tag" style={{ background: '#E1F3EC', color: '#2E7D62' }}>↻ {(() => { const tpl = state.items.find((x) => x.id === it.seriesId); return tpl?.repeat ? repeatLabel(tpl.repeat, state.settings.lang) : ''; })()}</span>}
+                    {deadlineOf(it) && !it.done && <span className="tag" style={{ background: '#FFE3DD', color: '#B23A26' }}>{t('dueTag')} {ddayLabel(today, deadlineOf(it)!)}</span>}
                     {!it.done && <span className="title" style={{ fontSize: 12, color: '#8A5310' }}>{t('coinsPlus', { n: taskCoins(it) })}</span>}
                   </div>
                   <span style={{ fontSize: 16, lineHeight: 1.3, color: it.done ? 'var(--choco2)' : 'var(--choco)', textDecoration: it.done ? 'line-through' : 'none', overflowWrap: 'anywhere' }}>{it.title}</span>
@@ -141,6 +165,13 @@ export function TodayScreen() {
         })}
       </div>
 
+      <div className="card col" style={{ gap: 12, borderRadius: 24 }}>
+        <h3>{t('routineTitle')}</h3>
+        <span className="muted" style={{ fontSize: 13, marginTop: -6 }}>{t('routineHint')}</span>
+        <HabitWidget type="exercise" />
+        <HabitWidget type="meal" />
+      </div>
+
       <Showcase done={pr.done} waiting={pr.total - pr.done} />
 
       {tasks.length > 0 && (
@@ -150,6 +181,7 @@ export function TodayScreen() {
       )}
 
       {sheet && <ItemSheet initial={sheet.item} date={today} onClose={() => setSheet(null)} />}
+      {quick && <QuickShow key={quick.key} coins={quick.coins} stars={quick.stars} v={quick.v} onDone={() => setQuick(null)} />}
       {making && <MakeOverlay key={making.key} coins={making.coins} season={season} onDone={() => setMaking(null)} />}
       {settle && (
         <Sheet title={t('settleTitle')} onClose={() => setSettle(false)}>
@@ -199,12 +231,29 @@ function MakeOverlay({ coins, season, onDone }: { coins: number; season: string;
   );
 }
 
+/** The short show for every order after the first: one second, three kinds in turn. */
+function QuickShow({ coins, stars, v, onDone }: { coins: number; stars: number; v: number; onDone: () => void }) {
+  const { season, state, t } = useStore();
+  useEffect(() => {
+    const id = window.setTimeout(onDone, 1100);
+    return () => window.clearTimeout(id);
+  }, [onDone]);
+  const extra = sideMenus(state, season);
+  return (
+    <div className={`quick-show quick-${v}`} role="status" aria-label={t('made', { dessert: t(`short_${season}` as never) })}>
+      <span className="quick-dessert">{extra.length && v === 2 ? <span style={{ fontSize: 44 }}>{extra[0].icon}</span> : <Dessert season={season} size={56} />}</span>
+      <span className="title quick-text">+{coins}🪙{stars ? ` +${stars}⭐` : ''}</span>
+    </div>
+  );
+}
+
 const CUSTOMERS: Species[] = ['rabbit', 'dog', 'hamster', 'bear', 'penguin', 'cat', 'female', 'male'];
 
 function Showcase({ done, waiting }: { done: number; waiting: number }) {
   const { t, season, state } = useStore();
   const mine = state.profile!.species;
   const guests = CUSTOMERS.filter((c) => c !== mine);
+  const extras = sideMenus(state, season);
   return (
     <div className="card col" style={{ gap: 10, borderRadius: 24 }}>
       <div className="between">
@@ -213,7 +262,10 @@ function Showcase({ done, waiting }: { done: number; waiting: number }) {
       </div>
       <div style={{ minHeight: 64, borderRadius: 16, background: 'linear-gradient(180deg,#FFF7EA,#F6E3C8)', boxShadow: 'inset 0 -6px 0 #E9D3B6', padding: '8px 10px 14px', display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'flex-end' }}>
         {done === 0 && <span className="muted" style={{ fontSize: 13, alignSelf: 'center' }}>{t('showcaseEmpty', { dessert: t(`short_${season}` as never) })}</span>}
-        {Array.from({ length: Math.min(done, 24) }, (_, i) => <span key={i} className="pop-in" style={{ animationDelay: `${i * 0.04}s` }}><Dessert season={season} size={40} /></span>)}
+        {Array.from({ length: Math.min(done, 24) }, (_, i) => {
+          const side = extras.length && i % 3 === 2 ? extras[(i / 3 | 0) % extras.length] : null;
+          return <span key={i} className="pop-in" style={{ animationDelay: `${i * 0.04}s` }}>{side ? <span style={{ fontSize: 32, lineHeight: '40px' }}>{side.icon}</span> : <Dessert season={season} size={40} />}</span>;
+        })}
       </div>
       {waiting > 0 && (
         <>

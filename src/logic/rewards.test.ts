@@ -50,10 +50,11 @@ describe('rewards', () => {
     expect(readyChests(s, D)).toEqual([80, 100]);
     s = openChest(s, D, 80).state;
     s = openChest(s, D, 100).state;
-    expect(s.profile!.stars).toBe(3);
+    // 4 orders x 1 star + chests 1 + 2
+    expect(s.profile!.stars).toBe(7);
     s = undoTask(s, 'd', D);
     expect(s.dayLogs[D].chests).toEqual([50, 80, 100]);
-    expect(s.profile!.stars).toBe(3);
+    expect(s.profile!.stars).toBe(6);
   });
 
   it('uses a single 100% box when there are fewer than three orders', () => {
@@ -75,7 +76,7 @@ describe('rewards', () => {
   it('carries unfinished tasks to the next day', () => {
     const s = base([item('old', { date: addDays(D, -2) }), item('future', { date: addDays(D, 1) })]);
     expect(todayTasks(s, D).map((x) => x.id)).toEqual(['old']);
-    expect(progress(s, D)).toEqual({ done: 0, total: 0, pct: 0 });
+    expect(progress(s, D)).toMatchObject({ done: 0, total: 0, pct: 0 });
   });
 
   it('pays a habit once when the goal is reached', () => {
@@ -100,6 +101,9 @@ describe('rewards', () => {
   it('computes levels from stars', () => {
     expect(levelOf(0).level).toBe(1);
     expect(levelOf(15).level).toBe(3);
-    expect(levelOf(800).level).toBe(20);
+    expect(levelOf(50).level).toBe(5);
+    expect(levelOf(200).level).toBe(10);
+    expect(levelOf(500).level).toBe(15);
+    expect(levelOf(1000).level).toBe(20);
   });
 });
