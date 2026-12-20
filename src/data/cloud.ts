@@ -7,12 +7,14 @@
  */
 import type { AppState } from './types';
 
+import { firebaseConfig } from './firebaseConfig';
+
 const env = import.meta.env;
 const config = {
-  apiKey: env.VITE_FIREBASE_API_KEY as string | undefined,
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
-  projectId: env.VITE_FIREBASE_PROJECT_ID as string | undefined,
-  appId: env.VITE_FIREBASE_APP_ID as string | undefined,
+  apiKey: (env.VITE_FIREBASE_API_KEY as string | undefined) || firebaseConfig.apiKey,
+  authDomain: (env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined) || firebaseConfig.authDomain,
+  projectId: (env.VITE_FIREBASE_PROJECT_ID as string | undefined) || firebaseConfig.projectId,
+  appId: (env.VITE_FIREBASE_APP_ID as string | undefined) || firebaseConfig.appId,
 };
 
 export const cloudEnabled = Boolean(config.apiKey && config.authDomain && config.projectId && config.appId);

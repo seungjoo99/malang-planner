@@ -30,7 +30,7 @@ node scripts/import-design.mjs /path/to/design
 
 - Firebase 설정이 없으면 모든 데이터는 그 기기 브라우저(localStorage)에만 저장돼요.
 - Firebase 설정을 넣으면 Google 로그인 후 `users/{uid}` 문서에 저장되고, 폰·아이패드·PC에서 같은 데이터를 써요. 오프라인에서도 쓰고 다시 연결되면 올라가요.
-- 설정값은 레포에 넣지 않아요. 로컬은 `.env.local`(`.env.example` 참고), 배포는 GitHub 레포 **Settings → Secrets and variables → Actions → Variables**에 `VITE_FIREBASE_*` 네 개를 넣어요.
+- 설정값(웹 앱 config 네 개)은 `src/data/firebaseConfig.ts`에 넣거나, 레포 **Settings → Secrets and variables → Actions → Variables**에 `VITE_FIREBASE_*`로 넣어요. 이 값은 비밀번호가 아니라 프로젝트를 가리키는 주소라서 공개돼도 괜찮고, 접근은 보안 규칙이 막아요.
 - Firestore 보안 규칙은 `firestore.rules`를 Firebase 콘솔에 붙여 넣어요(본인 문서만 읽기·쓰기).
 
 ## 배포
