@@ -95,12 +95,12 @@ export function CalendarScreen() {
         ))}
       </div>
 
-      <WeekStamps />
-      <UpcomingDdays onOpen={(it) => setSheet({ item: it })} />
-
-      <button className="btn btn-red" style={{ position: 'sticky', bottom: 12, alignSelf: 'flex-end', zIndex: 2 }} onClick={() => setSheet({})}>
+      <button className="btn btn-red" style={{ alignSelf: 'flex-end' }} onClick={() => setSheet({})}>
         <Icon name="plus" size={18} stroke={3} /> {t('addItem')}
       </button>
+
+      <WeekStamps />
+      <UpcomingDdays onOpen={(it) => setSheet({ item: it })} />
       {sheet && <ItemSheet initial={sheet.item} date={selected} onClose={() => setSheet(null)} />}
     </div>
   );

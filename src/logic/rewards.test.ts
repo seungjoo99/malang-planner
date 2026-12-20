@@ -75,7 +75,7 @@ describe('rewards', () => {
   it('carries unfinished tasks to the next day', () => {
     const s = base([item('old', { date: addDays(D, -2) }), item('future', { date: addDays(D, 1) })]);
     expect(todayTasks(s, D).map((x) => x.id)).toEqual(['old']);
-    expect(progress(s, D)).toEqual({ done: 0, total: 1, pct: 0 });
+    expect(progress(s, D)).toEqual({ done: 0, total: 0, pct: 0 });
   });
 
   it('pays a habit once when the goal is reached', () => {

@@ -34,10 +34,11 @@ export function reminderLines(s: AppState, today: string, now: Date, t: T): Line
   const deadlines = s.items
     .filter((it) => !it.done && (it.kind === 'dday' || it.showDday))
     .map((it) => ({ it, n: daysBetween(today, it.date) }))
-    .filter((x) => x.n >= 0 && x.n <= 3)
+    .filter((x) => x.n >= -7 && x.n <= 3)
     .sort((a, b) => a.n - b.n);
   for (const { it, n } of deadlines) {
-    if (n === 0) out.push({ text: ko ? `오늘이 ${it.title} 마감이야! 끝까지 힘내${tail}` : `${it.title} is due today! You've got this${tail}`, strong: 'D-DAY' });
+    if (n < 0) out.push({ text: ko ? `${it.title} 마감이 ${-n}일 지났어. 날짜를 다시 잡거나 끝내 버리자${tail}` : `${it.title} was due ${-n} day(s) ago. Reschedule it or wrap it up${tail}`, strong: `D+${-n}` });
+    else if (n === 0) out.push({ text: ko ? `오늘이 ${it.title} 마감이야! 끝까지 힘내${tail}` : `${it.title} is due today! You've got this${tail}`, strong: 'D-DAY' });
     else out.push({ text: ko ? `${it.title} D-${n}! 오늘 조금만 해 두자${tail}` : `${it.title} is D-${n}. A little today goes a long way${tail}`, strong: `D-${n}` });
   }
   // 4. habits not done yet (after their usual time)
@@ -45,7 +46,8 @@ export function reminderLines(s: AppState, today: string, now: Date, t: T): Line
   const hour = now.getHours();
   const meals = s.habits.filter((h) => h.type === 'meal' && (logs[h.id] ?? 0) < h.target);
   const ex = s.habits.filter((h) => h.type === 'exercise' && (logs[h.id] ?? 0) < h.target);
-  if (hour >= 13 && meals.length) out.push({ text: ko ? `${meals[0].name} 챙겨 먹었어? 식단 칸에 체크해 줘${tail}` : `Did you have ${meals[0].name.toLowerCase()}? Tick it in Meals${tail}` });
+  const mealDue = meals.find((h) => (h.id === 'h-b' && hour >= 10) || (h.id === 'h-l' && hour >= 14) || (h.id === 'h-d' && hour >= 20)) ?? (hour >= 13 ? meals.find((h) => !['h-b', 'h-l', 'h-d'].includes(h.id)) : undefined);
+  if (mealDue) out.push({ text: ko ? `${mealDue.name} 챙겨 먹었어? 식단 칸에 체크해 줘${tail}` : `Did you have ${mealDue.name.toLowerCase()}? Tick it in Meals${tail}` });
   if (hour >= 17 && ex.length) out.push({ text: ko ? `${ex[0].name} 아직이야. 잠깐 몸 좀 풀자${tail}` : `${ex[0].name} isn't done yet. Quick stretch?${tail}` });
   // 5. cheering
   const pr = progress(s, today);

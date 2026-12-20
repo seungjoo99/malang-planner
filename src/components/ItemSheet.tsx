@@ -12,9 +12,12 @@ export function gcalUrl(it: Item): string {
   const d = it.date.replace(/-/g, '');
   let dates: string;
   if (it.time) {
+    const [y, mo, da] = it.date.split('-').map(Number);
     const [h, m] = it.time.split(':').map(Number);
-    const endH = String(Math.min(23, h + 1)).padStart(2, '0');
-    dates = `${d}T${it.time.replace(':', '')}00/${d}T${endH}${String(m).padStart(2, '0')}00`;
+    const start = new Date(y, mo - 1, da, h, m);
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    const f = (x: Date) => `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}T${String(x.getHours()).padStart(2, '0')}${String(x.getMinutes()).padStart(2, '0')}00`;
+    dates = `${f(start)}/${f(end)}`;
   } else {
     dates = `${d}/${addDays(it.date, 1).replace(/-/g, '')}`;
   }
@@ -47,7 +50,16 @@ export function ItemSheet({ initial, date, onClose }: { initial?: Item; date: st
       steps: steps.filter((s) => s.trim()).map((s, i) => ({ title: s.trim(), done: oldSteps[i]?.title === s.trim() ? oldSteps[i].done : false })),
       showDday: kind === 'dday' ? true : showDday,
     };
-    update((s) => ({ ...s, items: initial ? s.items.map((x) => (x.id === item.id ? item : x)) : [...s.items, item] }));
+    update((s) => {
+      let s2 = s;
+      // a finished to-do that stops being a to-do gives its coins back first
+      if (initial?.done && initial.kind === 'task' && kind !== 'task') {
+        s2 = undoTask(s2, initial.id, today);
+        item.done = false;
+        item.doneDate = undefined;
+      }
+      return { ...s2, items: initial ? s2.items.map((x) => (x.id === item.id ? item : x)) : [...s2.items, item] };
+    });
     onClose();
   };
 
@@ -64,7 +76,7 @@ export function ItemSheet({ initial, date, onClose }: { initial?: Item; date: st
     <Sheet title={initial ? t('editItem') : t('newItem')} onClose={onClose}>
       <label className="col" style={{ gap: 6 }}>
         <span className="label">{t('title')}</span>
-        <input className="input" value={title} placeholder={t('titlePh')} onChange={(e) => { setTitle(e.target.value); setErr(''); }} autoFocus={!initial} onKeyDown={(e) => e.key === 'Enter' && save()} />
+        <input className="input" value={title} maxLength={60} placeholder={t('titlePh')} onChange={(e) => { setTitle(e.target.value); setErr(''); }} autoFocus={!initial} onKeyDown={(e) => e.key === 'Enter' && save()} />
         {err && <span style={{ color: '#B23A26', fontSize: 13 }}>{err}</span>}
       </label>
       <div className="col" style={{ gap: 6 }}>

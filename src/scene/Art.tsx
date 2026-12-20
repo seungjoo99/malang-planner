@@ -31,7 +31,7 @@ export const ArtView = memo(function ArtView({ name, props, override, state, lan
   const key = JSON.stringify([name, props, override, state, lang]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const html = useMemo(() => localize(renderArt(name, props, override, state), lang), [key]);
-  return <div className={className} style={{ lineHeight: 0, ...style }} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div aria-hidden="true" className={className} style={{ lineHeight: 0, ...style }} dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
 export function Character(p: { species: Species; outfit: Outfit; mood?: Mood; size: number; className?: string; style?: CSSProperties }) {

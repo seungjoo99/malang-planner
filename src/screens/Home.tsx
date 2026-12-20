@@ -102,7 +102,7 @@ export function DdayStrip() {
   return (
     <div className="hscroll" aria-label={t('ddays')}>
       {list.map(({ it, n }) => {
-        const tone = n <= 3 ? ['#FFE3DD', '#B23A26'] : n <= 14 ? ['#FDEFD0', '#8A5310'] : ['#E1F3EC', '#2E7D62'];
+        const tone = n < 0 ? ['#EFE6F7', '#6B4A93'] : n <= 3 ? ['#FFE3DD', '#B23A26'] : n <= 14 ? ['#FDEFD0', '#8A5310'] : ['#E1F3EC', '#2E7D62'];
         return (
           <span key={it.id} className="chip" style={{ background: tone[0] }}>
             <b style={{ color: tone[1] }}>{ddayLabel(today, it.date)}</b>{it.title}
@@ -117,8 +117,8 @@ function upcomingDdays(items: ReturnType<typeof useStore>['state']['items'], tod
   return items
     .filter((it) => (it.kind === 'dday' || it.showDday) && !it.done)
     .map((it) => ({ it, n: daysBetween(today, it.date) }))
-    .filter((x) => x.n >= 0)
-    .sort((a, b) => a.n - b.n);
+    .filter((x) => x.n >= -7)
+    .sort((a, b) => (a.n < 0 ? -1000 + a.n : a.n) - (b.n < 0 ? -1000 + b.n : b.n));
 }
 
 export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
@@ -155,7 +155,8 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
       <div className="home-right">
       <div className="between" style={{ minHeight: 24 }}>
         <span className="muted" style={{ fontSize: 12 }}>{editing ? t('editWidgets') : t('longPressHint')}</span>
-        {editing && <button className="btn btn-gold" style={{ height: 36, fontSize: 15 }} onClick={() => setEditing(false)}>{t('widgetsDone')}</button>}
+        {editing ? <button className="btn btn-gold" style={{ height: 36, fontSize: 15 }} onClick={() => setEditing(false)}>{t('widgetsDone')}</button>
+          : <button className="btn btn-outline" style={{ height: 34, fontSize: 14 }} onClick={() => setEditing(true)}>{t('edit')}</button>}
       </div>
       <div className={`widgets${editing ? ' editing' : ''}`}>
         {visible.map((w, i) => (
@@ -208,7 +209,7 @@ function WidgetShell(p: {
     >
       <div style={{ pointerEvents: p.editing ? 'none' : undefined }}>{p.children}</div>
       {p.editing && (
-        <div className="row" style={{ position: 'absolute', top: -18, right: 8, gap: 6, zIndex: 2 }}>
+        <div className="row" style={{ marginTop: 10, gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           {p.onEditHabits && <button className="btn btn-gold" style={{ height: 30, fontSize: 13, padding: '0 10px', borderRadius: 10 }} onClick={p.onEditHabits}>{t('editHabits')}</button>}
           {p.onUp && <MiniBtn label={t('moveUp')} icon="up" onClick={p.onUp} />}
           {p.onDown && <MiniBtn label={t('moveDown')} icon="down" onClick={p.onDown} />}
@@ -257,7 +258,7 @@ function DdayWidget() {
       {list.length === 0 && <span className="muted" style={{ fontSize: 14 }}>{t('noDday')}</span>}
       {list.map(({ it, n }) => (
         <div key={it.id} className="row">
-          <span className="title" style={{ fontSize: 18, minWidth: 64, color: n <= 3 ? '#B23A26' : n <= 14 ? '#8A5310' : '#2E7D62' }}>{ddayLabel(today, it.date)}</span>
+          <span className="title" style={{ fontSize: 18, minWidth: 64, color: n < 0 ? '#6B4A93' : n <= 3 ? '#B23A26' : n <= 14 ? '#8A5310' : '#2E7D62' }}>{ddayLabel(today, it.date)}</span>
           <span style={{ flex: 1, fontSize: 15 }}>{it.title}</span>
           <span className="muted" style={{ fontSize: 12 }}>{formatDay(state.settings.lang, it.date)}</span>
         </div>
@@ -276,7 +277,7 @@ function SummaryWidget({ onOpen }: { onOpen: () => void }) {
       <div className="between"><h3>{t('summary')}</h3><span className="title" style={{ fontSize: 15 }}>{t('summaryLine', { done: pr.done, total: pr.total })}</span></div>
       <div className="bar"><div style={{ width: `${pr.pct}%`, background: 'var(--gold)' }} /></div>
       <span className="muted" style={{ fontSize: 13 }}>
-        {pr.total === 0 ? t('cheerEmpty') : nextChest ? t('cheerLeft', { n: need }) : t('cheerAll')}
+        {pr.total === 0 ? t('cheerEmptyHome') : nextChest ? t('cheerLeft', { n: need }) : t('cheerAll')}
       </span>
       <span className="sr-only">{todayTasks(state, today).length}</span>
     </button>
@@ -299,10 +300,12 @@ function HabitWidget({ type }: { type: HabitType }) {
   const fx = useFx();
   const habits = state.habits.filter((h) => h.type === type);
   const logs = state.habitLogs[today] ?? {};
+  const reset = (h: Habit) => update((s) => setHabit(s, h.id, 0, today).state);
   const bump = (h: Habit, e: React.MouseEvent) => {
     const cur = logs[h.id] ?? 0;
     const step = h.target >= 10 ? Math.max(5, Math.round(h.target / 6 / 5) * 5) : 1;
-    const nextV = cur >= h.target ? 0 : Math.min(h.target, cur + step);
+    if (cur >= h.target) return;
+    const nextV = Math.min(h.target, cur + step);
     const { coins } = setHabit(state, h.id, nextV, today);
     update((s) => setHabit(s, h.id, nextV, today).state);
     if (coins > 0) fx.coinPop(t('coinsPlus', { n: coins }), e.clientX, e.clientY - 10);
@@ -315,7 +318,7 @@ function HabitWidget({ type }: { type: HabitType }) {
           {habits.map((h) => {
             const on = (logs[h.id] ?? 0) >= h.target;
             return (
-              <button key={h.id} onClick={(e) => bump(h, e)} aria-pressed={on}
+              <button key={h.id} onClick={(e) => (on ? reset(h) : bump(h, e))} aria-pressed={on}
                 style={{ minHeight: 40, borderRadius: 10, border: 'none', fontSize: 13, background: on ? '#E1F3EC' : 'var(--line2)', color: on ? '#2E7D62' : 'var(--choco2)', fontFamily: 'var(--title)' }}>
                 {on ? '✓ ' : ''}{h.name}
               </button>
@@ -326,13 +329,16 @@ function HabitWidget({ type }: { type: HabitType }) {
         habits.map((h) => {
           const v = logs[h.id] ?? 0;
           return (
-            <button key={h.id} onClick={(e) => bump(h, e)} className="row" style={{ all: 'unset', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minHeight: 44 }}>
-              <Ring value={v} target={h.target} color="#E8604C" />
-              <span style={{ fontSize: 14, lineHeight: 1.25 }}>
-                {h.name}<br />
-                <b className="title" style={{ fontWeight: 400 }}>{v} / {h.target}{h.unit ? ` ${h.unit}` : ''}</b>
-              </span>
-            </button>
+            <div key={h.id} className="row" style={{ gap: 4 }}>
+              <button onClick={(e) => bump(h, e)} className="row" style={{ all: 'unset', flex: 1, display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minHeight: 44 }}>
+                <Ring value={v} target={h.target} color={v >= h.target ? '#5DBB9B' : '#E8604C'} />
+                <span style={{ fontSize: 14, lineHeight: 1.25 }}>
+                  {h.name}<br />
+                  <b className="title" style={{ fontWeight: 400 }}>{v >= h.target ? '✓ ' : ''}{v} / {h.target}{h.unit ? ` ${h.unit}` : ''}</b>
+                </span>
+              </button>
+              {v > 0 && <button aria-label={t('resetHabit')} title={t('resetHabit')} onClick={() => reset(h)} style={{ width: 32, height: 32, border: 'none', borderRadius: 10, background: 'var(--line2)', color: 'var(--choco2)', fontSize: 14 }}>↺</button>}
+            </div>
           );
         })
       )}
@@ -359,9 +365,15 @@ function WaterWidget() {
 }
 
 function HabitEditor({ type, onClose }: { type: HabitType; onClose: () => void }) {
-  const { state, update, t } = useStore();
+  const { state, update, t, today } = useStore();
   const [list, setList] = useState<Habit[]>(state.habits.filter((h) => h.type === type));
   const save = () => {
+    const keep = new Set(list.map((h) => h.id));
+    update((s0) => {
+      let s1 = s0;
+      for (const h of s0.habits.filter((x) => x.type === type && !keep.has(x.id))) s1 = setHabit(s1, h.id, 0, today).state;
+      return s1;
+    });
     update((s) => ({ ...s, habits: [...s.habits.filter((h) => h.type !== type), ...list.filter((h) => h.name.trim()).map((h) => ({ ...h, target: Math.max(1, Number(h.target) || 1) }))] }));
     onClose();
   };

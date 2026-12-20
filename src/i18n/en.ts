@@ -153,4 +153,7 @@ export const en: Dict = {
   waiting: '{n} customers waiting',
   weekStamps: "This week's stamps",
   upcomingDdays: 'Upcoming D-days',
+  resetHabit: 'Reset to 0',
+  cheerEmptyHome: "Take your first order with + on Today's Orders (left)",
+  overdue: 'Overdue',
 };

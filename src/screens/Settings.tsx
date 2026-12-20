@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { OUTFITS, SEASONS, SPECIES } from '../data/catalog';
 import { useStore } from '../data/store';
 import type { Lang, Profile } from '../data/types';
-import { normalize } from '../data/defaults';
+import { defaultHabits, normalize } from '../data/defaults';
 import { Character } from '../scene/Art';
 import { levelOf } from '../logic/rewards';
 import { Sheet, useFx } from '../components/ui';
@@ -15,6 +15,15 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const [confirmReset, setConfirmReset] = useState(false);
   const setProfile = (patch: Partial<Profile>) => update((s) => ({ ...s, profile: { ...s.profile!, ...patch } }));
   const setSettings = (patch: Partial<typeof state.settings>) => update((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
+  // QA B6: built-in habits keep their names in step with the language, unless the user renamed them.
+  const switchLang = (l: Lang) => update((s) => {
+    const from = defaultHabits(s.settings.lang), to = defaultHabits(l);
+    const habits = s.habits.map((h) => {
+      const f = from.find((x) => x.id === h.id), d = to.find((x) => x.id === h.id);
+      return f && d && f.name === h.name ? { ...h, name: d.name, unit: h.unit === f.unit ? d.unit : h.unit } : h;
+    });
+    return { ...s, habits, settings: { ...s.settings, lang: l } };
+  });
 
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -55,7 +64,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           </label>
           <label className="col" style={{ gap: 4 }}>
             <span className="label">{t('obShopName')}</span>
-            <input className="input" style={{ height: 44 }} value={p.shopName} maxLength={16} onChange={(e) => setProfile({ shopName: e.target.value })} />
+            <input className="input" style={{ height: 44 }} value={p.shopName} maxLength={16} onChange={(e) => setProfile({ shopName: e.target.value })} onBlur={(e) => !e.target.value.trim() && setProfile({ shopName: t('obShopDefault', { name: p.name }) })} />
           </label>
           <span className="muted" style={{ fontSize: 13 }}>Lv.{levelOf(p.stars).level} · {auth.user ? t('signedInAs', { email: auth.user.email ?? '' }) : t('localOnly')}</span>
         </div>
@@ -86,7 +95,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <Row label={t('language')}>
           <div className="seg">
             {(['ko', 'en'] as Lang[]).map((l) => (
-              <button key={l} aria-pressed={state.settings.lang === l} onClick={() => setSettings({ lang: l })}>{l === 'ko' ? '한국어' : 'English'}</button>
+              <button key={l} aria-pressed={state.settings.lang === l} onClick={() => switchLang(l)}>{l === 'ko' ? '한국어' : 'English'}</button>
             ))}
           </div>
         </Row>

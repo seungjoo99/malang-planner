@@ -26,8 +26,9 @@ export function isCarriedOver(it: Item, day: string): boolean {
   return !it.done && it.date < day;
 }
 
+/** Today's rate counts today's orders and anything finished today; left-over orders never drag it down. */
 export function progress(s: AppState, day: string) {
-  const list = todayTasks(s, day);
+  const list = todayTasks(s, day).filter((t) => t.done || t.date === day);
   const done = list.filter((t) => t.done).length;
   const total = list.length;
   const pct = total === 0 ? 0 : Math.round((done / total) * 100);
@@ -89,7 +90,7 @@ export function undoTask(s: AppState, id: string, day: string): AppState {
   const coins = log.coinsByTask[id] ?? 0;
   let next: AppState = {
     ...s,
-    items: s.items.map((x) => (x.id === id ? { ...x, done: false, doneDate: undefined } : x)),
+    items: s.items.map((x) => (x.id === id ? { ...x, done: false, doneDate: undefined, steps: x.steps.map((st) => ({ ...st, done: false })) } : x)),
   };
   next = withDay(next, paidDay, (d) => {
     const { [id]: _drop, ...rest } = d.coinsByTask;

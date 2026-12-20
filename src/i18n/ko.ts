@@ -76,7 +76,7 @@ export const ko = {
   doneStamp: '완료',
   doneOf: '{total}개 중 {done}개 해냈어요',
   cheerLeft: '{n}개만 더 하면 다음 상자!',
-  cheerAll: '오늘 가게 완판! 정말 잘했어요',
+  cheerAll: '오늘 가게 완판! 정말 잘했어',
   cheerEmpty: '오른쪽 위 + 로 첫 주문을 받아요',
   chest50: '작은 상자', chest80: '중간 상자', chest100: '큰 상자',
   openChest: '열기!',
@@ -164,6 +164,9 @@ export const ko = {
   waiting: '기다리는 손님 {n}명',
   weekStamps: '이번 주 영업 도장',
   upcomingDdays: '다가오는 D-day',
+  resetHabit: '다시 0으로',
+  cheerEmptyHome: '왼쪽 오늘의 주문에서 + 로 첫 주문을 받아요',
+  overdue: '마감 지남',
 };
 
 export type Dict = typeof ko;
