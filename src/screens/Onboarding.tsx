@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { OUTFITS, SPECIES } from '../data/catalog';
 import { useStore } from '../data/store';
 import type { Outfit, Species } from '../data/types';
-import { ArtView, Character } from '../scene/Art';
+import { Character } from '../scene/Art';
+import { PixelShop } from '../scene/Pixel';
 import { useWidth } from '../components/ui';
 import { emptyState } from '../data/defaults';
 
@@ -66,12 +67,7 @@ export function Onboarding() {
             </div>
           )}
           {sceneW > 0 && (
-            <ArtView
-              name="Shop"
-              lang={lang}
-              props={{ species, outfit, mood: 'happy', season, progress: effectiveStep === 0 ? 5 : effectiveStep === 1 ? 2 : 4, size: effectiveStep === 2 ? Math.round(sceneSize * 0.8) : sceneSize, shopName: effectiveStep === 0 ? t('appName') : shop || t('appName') }}
-              override={{ sign: t(`short_${season}`), seasonName: t(`season_${season}`) }}
-            />
+            <div className="px-frame"><PixelShop species={species} outfit={outfit} mood="happy" season={season} size={effectiveStep === 2 ? Math.round(sceneSize * 0.8) : sceneSize} /></div>
           )}
         </div>
 

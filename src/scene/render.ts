@@ -3,6 +3,7 @@
  * Supports the design format's <sc-if value>, <sc-for list as> and nested <dc-import name>.
  */
 import * as Art from './generated';
+import { charSvg } from './pixelChar';
 import type { ArtComponent, Vals } from './generated';
 
 const REGISTRY: Record<string, ArtComponent> = {
@@ -84,6 +85,11 @@ function renderFlat(html: string, scope: Vals, override: Vals | undefined): stri
   html = html.replace(/<dc-import\s+([^>]*?)>\s*<\/dc-import>/g, (_m, attrStr: string) => {
     const attrs = parseAttrs(attrStr);
     const child = attrs.name;
+    // characters inside older scenes (the floating background) use the pixel characters too
+    if (child === 'Character') {
+      const v = (k: string) => attrValue(scope, attrs[k] ?? '') as never;
+      return charSvg(v('species'), v('outfit'), (v('mood') || 'normal') as never, Number(v('size')) || 56);
+    }
     if (!REGISTRY[child]) return '';
     const childProps: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(attrs)) {

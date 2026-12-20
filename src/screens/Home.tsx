@@ -9,7 +9,7 @@ import { levelOf, liveStreak, progress, setHabit, todayTasks } from '../logic/re
 import { needsTriage, openDeadlines } from '../logic/planner';
 import { TriageSheet } from '../components/Triage';
 import { SHOP } from '../data/catalog';
-import { ArtView } from '../scene/Art';
+import { PixelShop } from '../scene/Pixel';
 import { CoinIcon, Icon, Sheet, StarIcon, useFx, useLongPress, useWidth } from '../components/ui';
 import { formatDay } from '../i18n';
 
@@ -20,7 +20,7 @@ export function StatusBar() {
   const streak = liveStreak(state, today);
   return (
     <div className="row" style={{ minHeight: 52 }}>
-      <div title={`Lv ${lv.level}`} style={{ width: 48, height: 48, flex: 'none', borderRadius: '50%', background: 'var(--gold)', boxShadow: '0 3px 0 var(--gold-d)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--title)', lineHeight: 1 }}>
+      <div title={`Lv ${lv.level}`} style={{ width: 48, height: 48, flex: 'none', background: '#e8604c', color: '#fff7ee', border: '3px solid var(--ink)', boxShadow: '2px 2px 0 var(--ink-d)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--title)', lineHeight: 1 }}>
         <span style={{ fontSize: 11 }}>{t('levelShort')}</span>
         <span style={{ fontSize: 20 }}>{lv.level}</span>
       </div>
@@ -57,7 +57,6 @@ export function ShopStage({ compact = false }: { compact?: boolean }) {
   const [idx, setIdx] = useState(0);
   const line = lines.length ? lines[idx % lines.length] : null;
   const pr = progress(state, today);
-  const desserts = Math.min(5, pr.done);
   const size = Math.min(w < 600 ? Math.round(w * 0.86) : w, compact ? 420 : 560);
   const [hop, setHop] = useState(false);
 
@@ -80,12 +79,7 @@ export function ShopStage({ compact = false }: { compact?: boolean }) {
           onClick={() => { setHop(true); window.setTimeout(() => setHop(false), 450); setIdx((i) => i + 1); }}
           style={{ position: 'relative', transform: hop ? 'translateY(-6px)' : 'none', transition: 'transform .2s', cursor: 'pointer' }}
         >
-          <ArtView
-            name="Shop"
-            lang={state.settings.lang}
-            props={{ species: p.species, outfit: p.outfit, mood: moodFor(state, today, now), season, progress: desserts, size, shopName: p.shopName }}
-            override={{ sign: t(`short_${season}`), seasonName: t(`season_${season}`) }}
-          />
+          <div className="px-frame"><PixelShop species={p.species} outfit={p.outfit} mood={moodFor(state, today, now)} season={season} size={size} /></div>
           {(p.deco?.length ?? 0) > 0 && (
             <div className="deco-row" aria-hidden="true">
               {p.deco!.map((id) => <span key={id}>{SHOP.find((x) => x.id === id)?.icon}</span>)}

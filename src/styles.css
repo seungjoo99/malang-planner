@@ -203,3 +203,78 @@ html[data-lang='en'] .title { font-weight: 600; }
 .oven-glow { position: absolute; inset: 0; background: radial-gradient(circle at 50% 80%, #FFB347, transparent 70%); pointer-events: none; }
 .oven-dessert { position: relative; z-index: 1; transition: transform 1s; }
 .oven-done { animation: q-pop 1.2s ease-out infinite alternate; }
+
+/* pixel scenes */
+.px-scene svg { image-rendering: pixelated; }
+.px-blink { opacity: 0; animation: px-blk 4s steps(1) infinite; }
+@keyframes px-blk { 0%, 92% { opacity: 0 } 93%, 96% { opacity: 1 } 97%, 100% { opacity: 0 } }
+.px-fall { animation: px-fall 3.2s steps(8) infinite; }
+@keyframes px-fall { from { transform: translateY(-8px) } to { transform: translateY(0) } }
+.px-popd { transform-origin: 66px 30px; transform-box: view-box; animation: px-pop 1.6s steps(6) both; }
+@keyframes px-pop { 0% { transform: scale(0) translateY(10px) } 60% { transform: scale(1.2) } 100% { transform: scale(1) } }
+@media (prefers-reduced-motion: reduce) { .px-scene * { animation: none !important; } .px-blink { opacity: 0 } }
+.px-frame { border: 4px solid #4a2f2a; box-shadow: 4px 4px 0 #2a1d1d; background: #4a2f2a; line-height: 0; }
+.make-stage .px-frame { width: min(92vw, 520px); }
+.make-caption { margin-top: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; background: #fff7ee; border: 3px solid #4a2f2a; box-shadow: 3px 3px 0 #2a1d1d; padding: 8px 18px; opacity: 0; animation: px-cap .3s steps(3) forwards; }
+.make-caption .title { font-size: 22px; }
+.make-coins { color: #8A5310; }
+@keyframes px-cap { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+
+/* ================= pixel theme (design direction A) =================
+   Flat cream panels with a dark brown 3px outline and a hard shadow, square corners,
+   dot font for numbers and labels. Kept as an override block so the old look is one delete away. */
+:root {
+  --ink: #4a2f2a;
+  --ink-d: #2a1d1d;
+  --panel: #fff7ee;
+  --title: 'DotGothic16', 'Gowun Dodum', sans-serif;
+  --line: #e9cdb9;
+  --line2: #f3e2d2;
+}
+html[data-lang='en'] { --title: 'DotGothic16', 'Nunito', sans-serif; }
+.title, .card h2, .card h3, .sheet h2 { font-weight: 700; letter-spacing: -.01em; }
+html[data-lang='en'] .title { font-weight: 400; }
+.card, .order, .bubble, .sheet, .pill, .toast, .gear-fab, .minimap, .edge, .quick-text {
+  border-radius: 0 !important;
+}
+.card { background: var(--panel); border: 3px solid var(--ink); box-shadow: inset 0 -3px 0 #f1d9c4, 3px 3px 0 var(--ink-d); }
+.order { background: var(--panel); border: 3px solid var(--ink); box-shadow: inset 0 -3px 0 #f1d9c4, 3px 3px 0 var(--ink-d); }
+.order::before { display: none; }
+.bubble { border: 3px solid var(--ink); box-shadow: 3px 3px 0 rgba(42,29,29,.5); font-weight: 700; }
+.bubble::after { border-top-color: var(--ink); bottom: -12px; border-width: 12px 10px 0; }
+.bubble b { color: #c9442f; }
+.btn { border-radius: 0; border: 3px solid var(--ink) !important; font-weight: 700; }
+.btn-gold { background: #ffd24a; box-shadow: inset 0 -4px 0 #e0a020, 2px 2px 0 var(--ink-d); }
+.btn-gold:active { box-shadow: inset 0 -4px 0 #e0a020; transform: translate(2px, 2px); }
+.btn-red { background: #e8604c; box-shadow: inset 0 -4px 0 #b8432f, 2px 2px 0 var(--ink-d); }
+.btn-red:active { box-shadow: inset 0 -4px 0 #b8432f; transform: translate(2px, 2px); }
+.btn-white, .btn-outline { background: var(--panel); box-shadow: inset 0 -3px 0 #f1d9c4, 2px 2px 0 var(--ink-d); }
+.btn-white:active, .btn-outline:active { box-shadow: inset 0 -3px 0 #f1d9c4; transform: translate(2px, 2px); }
+.btn-outline[aria-pressed='true'] { background: #ffe8a0; }
+.btn[disabled] { box-shadow: none; border-color: #c9b4a2 !important; }
+.btn-icon { border-radius: 0; }
+.input { border-radius: 0; border: 3px solid var(--ink); background: #fff; }
+.input:focus { border-color: #e8604c; }
+.seg { border-radius: 0; background: #e9cdb9; border: 3px solid var(--ink); padding: 3px; }
+.seg button { border-radius: 0; font-weight: 700; }
+.seg button[aria-pressed='true'] { background: var(--panel); box-shadow: inset 0 -3px 0 #ffd24a; }
+.tag { border-radius: 0; border: 2px solid currentColor; font-weight: 700; padding: 0 6px; }
+.pill { background: var(--panel); border: 3px solid var(--ink); box-shadow: 2px 2px 0 var(--ink-d); }
+.bar { border-radius: 0; background: var(--ink-d); border: 2px solid var(--ink); }
+.bar > div { border-radius: 0; box-shadow: inset 0 -3px 0 rgba(0,0,0,.15); }
+.stamp { font-family: 'DotGothic16', var(--title); }
+.sheet { border: 3px solid var(--ink); border-bottom: none; background: var(--panel); }
+.sheet .grab { border-radius: 0; background: var(--ink); opacity: .4; }
+.toast { border: 3px solid var(--ink-d); }
+.gear-fab { border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink-d); background: var(--panel); }
+.minimap { border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink-d); background: var(--panel); }
+.minimap button { border-radius: 0; background: #e9cdb9; }
+.minimap button.on { background: #e8604c; }
+.edge { border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink-d); background: var(--panel); }
+.chip { border-radius: 0; border: 3px solid var(--ink); box-shadow: 2px 2px 0 var(--ink-d); font-weight: 700; }
+.chip b { font-family: 'DotGothic16', var(--title); }
+.cal-num { border-radius: 0; }
+.cal-cell { border-radius: 0; }
+.quick-text { border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink-d); }
+.oven, .oven-window { border-radius: 0; }
+.oven { border: 3px solid var(--ink); box-shadow: inset 0 -8px 0 #84939D, 3px 3px 0 var(--ink-d); }

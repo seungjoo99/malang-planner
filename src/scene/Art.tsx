@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { Lang, Mood, Outfit, Season, Species } from '../data/types';
 import { renderArt } from './render';
+import { PixelChar } from './Pixel';
 import './design.css';
 
 const EN_TEXT: [string, string][] = [
@@ -34,8 +35,9 @@ export const ArtView = memo(function ArtView({ name, props, override, state, lan
   return <div aria-hidden="true" className={className} style={{ lineHeight: 0, ...style }} dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
+/** Characters are pixel art now (design direction A). */
 export function Character(p: { species: Species; outfit: Outfit; mood?: Mood; size: number; className?: string; style?: CSSProperties }) {
-  return <ArtView name="Character" props={{ species: p.species, outfit: p.outfit, mood: p.mood ?? 'normal', size: p.size }} className={p.className} style={p.style} />;
+  return <PixelChar {...p} />;
 }
 
 const ALL: Season[] = ['spring', 'summer', 'fall', 'winter'];

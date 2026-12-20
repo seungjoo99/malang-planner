@@ -8,9 +8,10 @@ import { deadlineOf, isLight, isOff, periodOn, repeatLabel, sideMenus } from '..
 import { ddayLabel } from '../logic/dates';
 import { HabitWidget } from './Home';
 import { moodFor } from '../logic/reminders';
-import { ArtView, Character } from '../scene/Art';
+import { Character } from '../scene/Art';
+import { MAKE_SECONDS, PixelMake } from '../scene/Pixel';
 import { Dessert } from '../scene/Dessert';
-import type { Species } from '../data/types';
+import type { Season, Species } from '../data/types';
 import { ItemSheet } from '../components/ItemSheet';
 import { Icon, Sheet, useFx } from '../components/ui';
 
@@ -212,20 +213,25 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function MakeOverlay({ coins, season, onDone }: { coins: number; season: string; onDone: () => void }) {
+function MakeOverlay({ coins, season, onDone }: { coins: number; season: Season; onDone: () => void }) {
   const { state, t } = useStore();
+  const motion = state.settings.motion && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reveal = season === 'winter' && motion ? MAKE_SECONDS - 1.6 : 0.6;
   useEffect(() => {
-    const id = window.setTimeout(onDone, state.settings.motion ? 4600 : 1600);
+    const id = window.setTimeout(onDone, motion ? (reveal + 2) * 1000 : 1600);
     return () => window.clearTimeout(id);
-  }, [onDone, state.settings.motion]);
+  }, [onDone, motion, reveal]);
+  const dessert = t(`short_${season}` as never);
   return (
-    <div className="overlay make-overlay" onClick={onDone} role="dialog" aria-label={t('made', { dessert: t(`short_${season}` as never) })}>
+    <div className="overlay make-overlay" onClick={onDone} role="dialog" aria-label={t('made', { dessert })}>
       <div className="make-stage">
-        <div style={{ borderRadius: 32, boxShadow: '0 20px 50px rgba(75,52,38,.3)', overflow: 'hidden' }}>
-          <ArtView name="Make" lang={state.settings.lang} props={{ season, once: true, coin: coins }} override={{ dessert: t(`short_${season}` as never) }} />
+        <div className="px-frame">
+          <PixelMake species={state.profile!.species} outfit={state.profile!.outfit} season={season} motion={motion} />
         </div>
-        <div className="make-chef ml-breath"><Character species={state.profile!.species} outfit={state.profile!.outfit} mood="happy" size={120} /></div>
-        {coins > 0 && [0, 1, 2, 3].map((i) => <span key={i} className="make-coin" style={{ left: `${30 + i * 14}%`, animationDelay: `${3.3 + i * 0.12}s` }} aria-hidden="true" />)}
+        <div className="make-caption" style={{ animationDelay: `${reveal}s` }}>
+          <span className="title">{t('made', { dessert })}</span>
+          {coins > 0 && <span className="title make-coins">+{coins} 🪙</span>}
+        </div>
       </div>
     </div>
   );
