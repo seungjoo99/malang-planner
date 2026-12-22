@@ -27,7 +27,7 @@ export function weekMetric(s: AppState, day: string, key: string): number {
 }
 
 function writeMetric(s: AppState, day: string, key: string, v: number): AppState {
-  return { ...s, metrics: { ...(s.metrics ?? {}), [day]: { ...(s.metrics?.[day] ?? {}), [key]: Math.max(0, Math.round(v * 10) / 10) } } };
+  return { ...s, metrics: { ...(s.metrics ?? {}), [day]: { ...(s.metrics?.[day] ?? {}), [key]: Math.max(0, Math.round(v * 100) / 100) } } };
 }
 
 /** Pay or take back the goal reward stored on `payDay` under `payKey`. */

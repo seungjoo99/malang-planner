@@ -3,12 +3,14 @@ import { useStore } from './data/store';
 import { ArtView } from './scene/Art';
 import { usePhase } from './scene/Pixel';
 import { Icon } from './components/ui';
+import { TabBar, type TabId } from './components/TabBar';
 import { Onboarding } from './screens/Onboarding';
 import { HomeScreen } from './screens/Home';
 import { TodayScreen } from './screens/Today';
 import { CalendarScreen } from './screens/Calendar';
 import { ClosetScreen } from './screens/Closet';
 import { KitchenScreen } from './screens/Kitchen';
+import { RecordsScreen } from './screens/Records';
 import { SettingsSheet } from './screens/Settings';
 import type { TKey } from './i18n';
 
@@ -34,25 +36,24 @@ function Background() {
 }
 
 /**
- * Screens sit on a cross: My Shop in the middle, Today's Orders to the right, Calendar to the left,
- * the Kitchen (focus timer, weekly records) below and Upstairs (shop, closet, collection) above. One screen fills the window at a time on every device.
+ * Screens sit on a cross: Calendar, My Shop, Today's Orders and Records in a row, with the Kitchen
+ * (focus timer, mini-game) below My Shop and Upstairs (shop, closet, collection) above it. One screen
+ * fills the window at a time. The bottom tabs reach any of them; swipes, arrow keys and the wheel go to a neighbour.
  */
-type Pos = { x: -1 | 0 | 1; y: -1 | 0 | 1 };
-const SCREENS: { id: string; pos: Pos; label: TKey; icon: 'home' | 'orders' | 'calendar' | 'closet' | 'records' }[] = [
-  { id: 'home', pos: { x: 0, y: 0 }, label: 'tabHome', icon: 'home' },
-  { id: 'today', pos: { x: 1, y: 0 }, label: 'tabToday', icon: 'orders' },
-  { id: 'calendar', pos: { x: -1, y: 0 }, label: 'tabCalendar', icon: 'calendar' },
-  { id: 'closet', pos: { x: 0, y: -1 }, label: 'tabUpstairs', icon: 'closet' },
-  { id: 'kitchen', pos: { x: 0, y: 1 }, label: 'tabKitchen', icon: 'records' },
+type Pos = { x: number; y: number };
+const SCREENS: { id: TabId; pos: Pos; label: TKey; short: TKey }[] = [
+  { id: 'calendar', pos: { x: -1, y: 0 }, label: 'tabCalendar', short: 'tabCalendar' },
+  { id: 'home', pos: { x: 0, y: 0 }, label: 'tabHome', short: 'tsHome' },
+  { id: 'today', pos: { x: 1, y: 0 }, label: 'tabToday', short: 'tsToday' },
+  { id: 'log', pos: { x: 2, y: 0 }, label: 'logTitle', short: 'tsLog' },
+  { id: 'kitchen', pos: { x: 0, y: 1 }, label: 'tabKitchen', short: 'tsKitchen' },
+  { id: 'closet', pos: { x: 0, y: -1 }, label: 'tabUpstairs', short: 'tsCloset' },
 ];
 const at = (p: Pos) => SCREENS.find((s) => s.pos.x === p.x && s.pos.y === p.y);
 
-/** From the middle you can go any way; from an arm you can only come back to the middle. */
+/** The screen next to this one in a direction, if there is one. */
 function neighbour(cur: Pos, dx: number, dy: number): Pos | null {
-  const next = { x: cur.x + dx, y: cur.y + dy } as Pos;
-  if (Math.abs(next.x) > 1 || Math.abs(next.y) > 1) return null;
-  if (next.x !== 0 && next.y !== 0) return null;
-  return at(next) ? next : null;
+  return at({ x: cur.x + dx, y: cur.y + dy })?.pos ?? null;
 }
 
 const NO_SWIPE = 'input, textarea, select, .hscroll, .no-swipe, [role="slider"], .overlay';
@@ -79,6 +80,12 @@ export function App() {
     const s = SCREENS.find((x) => x.id === id);
     if (s) go(s.pos);
   }, [go]);
+
+  /** Tapping the tab you are already on scrolls back to the top. */
+  const onTab = (id: string) => {
+    if (id === current.id) pageRefs.current[id]?.scrollTo({ top: 0, behavior: 'smooth' });
+    else goById(id);
+  };
 
   const pageAtEdge = (dir: 'top' | 'bottom') => {
     const el = pageRefs.current[current.id];
@@ -197,12 +204,8 @@ export function App() {
   const tx = `calc(${-pos.x * 100}vw + ${drag?.dx ?? 0}px)`;
   const ty = `calc(${-pos.y * 100}% + ${drag?.dy ?? 0}px)`;
 
-  const arms: { dir: 'left' | 'right' | 'up' | 'down'; d: [number, number] }[] = [
-    { dir: 'left', d: [-1, 0] }, { dir: 'right', d: [1, 0] }, { dir: 'up', d: [0, -1] }, { dir: 'down', d: [0, 1] },
-  ];
-
   return (
-    <div className="app">
+    <div className="app" data-screen={current.id}>
       <Background />
       <main
         className="cross"
@@ -228,6 +231,7 @@ export function App() {
               >
                 {s.id === 'home' && <HomeScreen goTo={goById} />}
                 {s.id === 'today' && <TodayScreen />}
+                {s.id === 'log' && <RecordsScreen />}
                 {s.id === 'calendar' && <CalendarScreen />}
                 {s.id === 'closet' && <ClosetScreen />}
                 {s.id === 'kitchen' && <KitchenScreen />}
@@ -237,33 +241,7 @@ export function App() {
         </div>
       </main>
 
-      {/* edge hints: where each neighbouring screen is */}
-      {arms.map(({ dir, d }) => {
-        const n = neighbour(pos, d[0], d[1]);
-        if (!n) return null;
-        const s = at(n)!;
-        return (
-          <button key={dir} className={`edge edge-${dir}`} onClick={() => go(n)} aria-label={t('goto', { name: t(s.label) })}>
-            <Icon name={dir === 'left' ? 'left' : dir === 'right' ? 'right' : dir === 'up' ? 'up' : 'down'} size={18} stroke={2.6} />
-            <span>{t(s.label)}</span>
-          </button>
-        );
-      })}
-
-      {/* mini map */}
-      <nav className="minimap" aria-label={t('swipeHint')}>
-        {SCREENS.map((s) => (
-          <button
-            key={s.id}
-            className={s.id === current.id ? 'on' : ''}
-            style={{ gridColumn: s.pos.x + 2, gridRow: s.pos.y + 2 }}
-            aria-label={t(s.label)}
-            aria-current={s.id === current.id ? 'page' : undefined}
-            title={t(s.label)}
-            onClick={() => go(s.pos)}
-          />
-        ))}
-      </nav>
+      <TabBar tabs={SCREENS} current={current.id} onGo={onTab} />
 
       <button className="gear-fab" aria-label={t('settings')} title={t('settings')} onClick={() => setSettings(true)}><Icon name="gear" size={26} /></button>
 

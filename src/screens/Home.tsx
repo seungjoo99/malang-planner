@@ -8,13 +8,13 @@ import { moodFor, reminderLines } from '../logic/reminders';
 import { levelOf, liveStreak, progress, setHabit, todayTasks } from '../logic/rewards';
 import { needsTriage, openDeadlines } from '../logic/planner';
 import { TriageSheet } from '../components/Triage';
-import { SetBtn, WidgetSetCtx, BudgetEditor, SpendWidget, CaffeineWidget, CounterEditor, CounterWidget, FocusWidget, GOAL_WIDGETS, GoalEditor, MedsEditor, MedsWidget, MoodWidget, NoteWidget, PapersWidget, QuestionsWidget, RotationWidget, SleepWidget, StreakWidget, WidgetLibrary } from './Widgets';
+import { SetBtn, WidgetSetCtx, BudgetEditor, SpendWidget, CaffeineWidget, CounterEditor, CounterWidget, FocusWidget, GOAL_WIDGETS, GoalEditor, MedsEditor, MedsWidget, MoodWidget, NoteWidget, PapersWidget, QuestionsWidget, RotationWidget, StreakWidget, WidgetLibrary } from './Widgets';
+import { SleepWidget, WaterWidget } from './Health';
 import { SHOP } from '../data/catalog';
 import { PixelShop } from '../scene/Pixel';
 import { CoinIcon, Icon, Sheet, StarIcon, useFx, useLongPress, useWidth } from '../components/ui';
 import { formatDay } from '../i18n';
 import { calColor, eventsOn, gcalDdays } from '../logic/gcal';
-import { goalOf } from '../logic/metrics';
 import { GcalMark, GEventSheet } from '../components/GcalPanel';
 
 export function StatusBar() {
@@ -25,7 +25,7 @@ export function StatusBar() {
   return (
     <div className="row" style={{ minHeight: 52 }}>
       <div title={`Lv ${lv.level}`} style={{ width: 48, height: 48, flex: 'none', background: '#e8604c', color: '#fff7ee', border: '3px solid var(--ink)', boxShadow: '2px 2px 0 var(--ink-d)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--title)', lineHeight: 1 }}>
-        <span style={{ fontSize: 11 }}>{t('levelShort')}</span>
+        <span style={{ fontSize: 12 }}>{t('levelShort')}</span>
         <span style={{ fontSize: 20 }}>{lv.level}</span>
       </div>
       <div className="col" style={{ flex: 1, minWidth: 0, gap: 5 }}>
@@ -35,7 +35,7 @@ export function StatusBar() {
         <div className="bar" style={{ height: 10, background: '#EAD9C2' }} title={lv.toNext ? t('toNextLevel', { n: lv.toNext }) : t('maxLevel')}>
           <div style={{ width: `${Math.round(lv.frac * 100)}%`, background: 'var(--mint)' }} />
         </div>
-        <span className="muted" style={{ fontSize: 12 }}>
+        <span className="muted" style={{ fontSize: 13 }}>
           {lv.toNext ? t('toNextLevel', { n: lv.toNext }) : t('maxLevel')}
           {streak >= 2 ? ` · 🔥 ${t('settleDays', { n: streak })}` : ''}
         </span>
@@ -75,7 +75,7 @@ export function ShopStage({ compact = false }: { compact?: boolean }) {
           style={{ alignSelf: 'stretch', minHeight: 44 }}
         >
           {renderLine(line.text, line.strong)}
-          {lines.length > 1 && <span className="muted" style={{ float: 'right', fontSize: 12, marginLeft: 8 }}>{(idx % lines.length) + 1}/{lines.length}</span>}
+          {lines.length > 1 && <span className="muted" style={{ float: 'right', fontSize: 13, marginLeft: 8 }}>{(idx % lines.length) + 1}/{lines.length}</span>}
         </button>
       )}
       {size > 0 && (
@@ -296,7 +296,7 @@ function ScheduleWidget() {
         <div key={it.id} className="row" style={{ opacity: it.done ? 0.55 : 1 }}>
           <span className="title" style={{ fontSize: 14, padding: '3px 8px', borderRadius: 8, background: 'var(--line2)', minWidth: 54, textAlign: 'center' }}>{it.time ?? '—'}</span>
           <span style={{ flex: 1, fontSize: 15, textDecoration: it.done ? 'line-through' : 'none', minWidth: 0 }} className="clamp2">{it.title}</span>
-          <span style={{ fontSize: 12, color: CATEGORY_COLOR[it.category].fg }}>{t(`cat_${it.category}` as never)}</span>
+          <span style={{ fontSize: 13, color: CATEGORY_COLOR[it.category].fg }}>{t(`cat_${it.category}` as never)}</span>
         </div>
       ); })())}
       {gev && <GEventSheet ev={gev} onClose={() => setGev(null)} />}
@@ -315,7 +315,7 @@ function DdayWidget() {
         <div key={it.id} className="row">
           <span className="title" style={{ fontSize: 18, minWidth: 64, whiteSpace: 'nowrap', color: n < 0 ? '#6B4A93' : n <= 3 ? '#B23A26' : n <= 14 ? '#8A5310' : '#2E7D62' }}>{ddayLabel(today, due)}</span>
           <span style={{ flex: 1, fontSize: 15 }}>{it.title}</span>
-          <span className="muted" style={{ fontSize: 12 }}>{formatDay(state.settings.lang, due)}</span>
+          <span className="muted" style={{ fontSize: 13 }}>{formatDay(state.settings.lang, due)}</span>
         </div>
       ))}
     </div>
@@ -398,24 +398,6 @@ export function HabitWidget({ type }: { type: HabitType }) {
         })
       )}
       {habits.length === 0 && <span className="muted" style={{ fontSize: 13 }}>{t('habitsEmpty')}</span>}
-    </div>
-  );
-}
-
-function WaterWidget() {
-  const { state, update, t, today } = useStore();
-  const n = state.water[today] ?? 0;
-  const goal = Math.round(goalOf(state, 'water'));
-  return (
-    <div className="col">
-      <h3 style={{ display: 'flex', alignItems: 'center', gap: 4 }}>{t('water')}<SetBtn k="water" /></h3>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${goal > 8 ? 6 : 4}, 1fr)`, gap: 4 }}>
-        {Array.from({ length: goal }, (_, i) => (
-          <button key={i} aria-label={`${i + 1}`} onClick={() => update((s) => ({ ...s, water: { ...s.water, [today]: n === i + 1 ? i : i + 1 } }))}
-            style={{ height: 30, borderRadius: 8, border: 'none', background: i < n ? '#8CCBF0' : 'var(--line2)' }} />
-        ))}
-      </div>
-      <span className="muted" style={{ fontSize: 13 }}>{t('cups', { n, goal })}</span>
     </div>
   );
 }

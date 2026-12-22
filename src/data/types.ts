@@ -121,6 +121,8 @@ export interface DayLog {
   off?: boolean;
   /** Focus minutes baked per category. */
   focus?: Partial<Record<Category, number>>;
+  /** Coins from the mini-game today (capped per day). */
+  gameCoins?: number;
   /** Whole completions shown so far today (first gets the long show). */
   shows?: number;
 }
@@ -166,6 +168,10 @@ export interface AppState {
   widgets: WidgetCfg[];
   /** day -> metric key -> value (sleep, caffeine, mood, questions, papers, med:<i>, c:<counter id>) */
   metrics?: Record<string, Record<string, number>>;
+  /** day the person woke up -> bed and wake times (HH:MM); the hours themselves are the `sleep` metric */
+  sleepAt?: Record<string, { bed: string; wake: string }>;
+  /** Mini-game record: most cake layers stacked. */
+  game?: { best: number };
   /** day -> one-line note */
   notes?: Record<string, string>;
   spending?: Spend[];

@@ -27,7 +27,7 @@ export function ClosetScreen() {
             ? <button className="btn btn-outline" style={{ height: 32, fontSize: 13, padding: '0 10px' }} aria-pressed={on} onClick={() => update((s) => toggleDeco(s, x.id))}>{on ? t('shopOnShow') : t('shopShow')}</button>
             : <span className="muted" style={{ fontSize: 13 }}>{t('shopOwned')}</span>
         ) : st === 'season' ? (
-          <span className="muted" style={{ fontSize: 12, textAlign: 'center' }}>{t('shopSeasonOnly', { season: t(`season_${x.season!}` as never) })}</span>
+          <span className="muted" style={{ fontSize: 13, textAlign: 'center' }}>{t('shopSeasonOnly', { season: t(`season_${x.season!}` as never) })}</span>
         ) : (
           <button className="btn btn-gold" style={{ height: 32, fontSize: 14, padding: '0 10px', opacity: st === 'coins' ? 0.5 : 1 }}
             onClick={() => { if (st === 'coins') return fx.toast(t('shopNeedCoins', { n: x.price - p.coins })); update((s) => buy(s, x.id, season)); fx.toast(t('shopBought', { name: name(x) })); }}>
@@ -80,7 +80,7 @@ export function ClosetScreen() {
           {SPECIES.map((o) => (
             <button key={o.id} aria-pressed={p.species === o.id} onClick={() => setProfile({ species: o.id as Species })} style={pick(p.species === o.id)}>
               <Character species={o.id} outfit={p.outfit} size={52} />
-              <span className="title" style={{ fontSize: 12 }}>{t(`sp_${o.id}` as never)}</span>
+              <span className="title" style={{ fontSize: 13 }}>{t(`sp_${o.id}` as never)}</span>
             </button>
           ))}
         </div>
@@ -89,7 +89,7 @@ export function ClosetScreen() {
           {OUTFITS.map((o) => (
             <button key={o.id} aria-pressed={p.outfit === o.id} onClick={() => setProfile({ outfit: o.id as Outfit })} style={pick(p.outfit === o.id)}>
               <Character species={p.species} outfit={o.id} size={52} />
-              <span className="title" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t(`of_${o.id}` as never)}</span>
+              <span className="title" style={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t(`of_${o.id}` as never)}</span>
             </button>
           ))}
         </div>
@@ -103,7 +103,7 @@ export function ClosetScreen() {
             return (
               <div key={n} style={{ aspectRatio: '3 / 4', borderRadius: 14, background: date ? '#FDE7B8' : 'var(--line2)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, padding: 4, textAlign: 'center' }}>
                 <span className="title" style={{ fontSize: 22, color: date ? '#8A5310' : '#B9A390' }}>{date ? <StarIcon size={22} /> : '???'}</span>
-                <span style={{ fontSize: 11, color: 'var(--choco2)' }}>{date ? t('dexOpened', { date: date.slice(5).replace('-', '/') }) : t('dexLocked', { n })}</span>
+                <span style={{ fontSize: 12, color: 'var(--choco2)' }}>{date ? t('dexOpened', { date: date.slice(5).replace('-', '/') }) : t('dexLocked', { n })}</span>
               </div>
             );
           })}

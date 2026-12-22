@@ -7,13 +7,13 @@ import { todayTasks } from '../logic/rewards';
 import { Dessert } from '../scene/Dessert';
 import { Character } from '../scene/Art';
 import { CoinIcon, useFx } from '../components/ui';
-import { RecordsBody } from './Records';
+import { CakeGameCard } from './CakeGame';
 
 const PRESETS = [25, 50];
 /** Leaving the app for longer than this while baking gives a slightly burnt batch (half coins). */
 const AWAY_MS = 60_000;
 
-/** Kitchen, below My Shop: the focus baking timer, then this week's records. */
+/** Kitchen, below My Shop: the focus baking timer, then the break-time mini-game. */
 export function KitchenScreen() {
   const { t } = useStore();
   return (
@@ -23,7 +23,7 @@ export function KitchenScreen() {
         <span className="muted" style={{ fontSize: 14 }}>{t('kitchenHint')}</span>
       </div>
       <FocusOven />
-      <RecordsBody />
+      <CakeGameCard />
     </div>
   );
 }

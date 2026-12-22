@@ -47,6 +47,9 @@ export const REWARD = {
   maxTaskStarsPerDay: 10,
   /** Focus baking: coins per 5 minutes; a burnt batch pays half. */
   focusCoinsPer5: 2,
+  /** Cake tower: one coin per this many layers, up to a small daily cap so to-dos stay the main income. */
+  gameLayersPerCoin: 2,
+  gameCoinsPerDay: 10,
   chests: [
     { at: 50, coins: 20, stars: 0 },
     { at: 80, coins: 40, stars: 1 },

@@ -19,7 +19,7 @@ export const LIB_ICON: Partial<Record<WidgetType, string>> = {
 /** Widgets whose goal can be changed in edit mode. */
 export const GOAL_WIDGETS: WidgetType[] = ['sleep', 'caffeine', 'focus', 'questions', 'papers', 'water'];
 
-function useCoin() {
+export function useCoin() {
   const fx = useFx();
   const { t } = useStore();
   return (coins: number, e?: React.MouseEvent) => {
@@ -66,26 +66,6 @@ function Stepper({ onMinus, onPlus, plusLabel = '+' }: { onMinus: () => void; on
   );
 }
 
-export function SleepWidget() {
-  const { state, update, t, today } = useStore();
-  const coin = useCoin();
-  const goal = goalOf(state, 'sleep');
-  const v = metric(state, today, 'sleep');
-  const set = (n: number, e?: React.MouseEvent) => {
-    const r = setMetric(state, today, 'sleep', Math.min(14, n), goal);
-    update((s) => setMetric(s, today, 'sleep', Math.min(14, n), goal).state);
-    coin(r.coins, e);
-  };
-  return (
-    <div className="col" style={{ gap: 8 }}>
-      <Head set="sleep" icon="😴" title={t('w_sleep')} right={<span className="title" style={{ fontSize: 15 }}>{v}{t('hourShort')}</span>} />
-      <Meter v={v} goal={goal} color="#8f78d6" />
-      <Stepper onMinus={() => set(v - 0.5)} onPlus={(e) => set(v + 0.5, e)} plusLabel={`+30${t('minShort')}`} />
-      <span className="muted" style={{ fontSize: 12 }}>{t('goalLabel', { n: `${goal}${t('hourShort')}` })}</span>
-    </div>
-  );
-}
-
 export function CaffeineWidget() {
   const { state, update, t, today } = useStore();
   const limit = goalOf(state, 'caffeine');
@@ -98,7 +78,7 @@ export function CaffeineWidget() {
         {Array.from({ length: Math.max(limit, v) }, (_, i) => <span key={i} style={{ fontSize: 20, opacity: i < v ? 1 : 0.25, filter: i >= limit ? 'hue-rotate(-30deg)' : undefined }} aria-hidden="true">☕</span>)}
       </div>
       <Stepper onMinus={() => set(v - 1)} onPlus={() => set(v + 1)} plusLabel={t('oneCup')} />
-      {v > limit && <span style={{ fontSize: 12, color: '#c9442f' }}>{t('caffeineOver')}</span>}
+      {v > limit && <span style={{ fontSize: 13, color: '#c9442f' }}>{t('caffeineOver')}</span>}
     </div>
   );
 }
@@ -111,14 +91,15 @@ export function FocusWidget({ onOpen }: { onOpen: () => void }) {
     <button onClick={onOpen} className="col" style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 8, cursor: 'pointer', width: '100%' }}>
       <Head set="focus" icon="⏱️" title={t('w_focus')} right={<span className="title" style={{ fontSize: 15 }}>{v}{t('minShort')}</span>} />
       <Meter v={v} goal={goal} color="#5fb2e6" />
-      <span className="muted" style={{ fontSize: 12 }}>{state.focus ? t('focusRunning') : t('focusGoKitchen', { n: goal })}</span>
+      <span className="muted" style={{ fontSize: 13 }}>{state.focus ? t('focusRunning') : t('focusGoKitchen', { n: goal })}</span>
     </button>
   );
 }
 
 const MOODS = ['😫', '😕', '🙂', '😊', '🤩'];
-export function MoodWidget() {
-  const { state, update, t, today } = useStore();
+export function MoodWidget({ day }: { day?: string }) {
+  const { state, update, t, today: now } = useStore();
+  const today = day ?? now;
   const coin = useCoin();
   const v = metric(state, today, 'mood');
   return (
@@ -131,7 +112,7 @@ export function MoodWidget() {
             style={{ fontSize: 20, flex: '1 1 0', minWidth: 0, maxWidth: 40, height: 38, border: v === i + 1 ? '3px solid var(--ink)' : '3px solid transparent', background: v === i + 1 ? '#ffe8a0' : 'transparent', borderRadius: 0, padding: 0 }}>{m}</button>
         ))}
       </div>
-      <span className="muted" style={{ fontSize: 12 }}>{v ? t(`mood${v}` as never) : t('moodAsk')}</span>
+      <span className="muted" style={{ fontSize: 13 }}>{v ? t(`mood${v}` as never) : t('moodAsk')}</span>
     </div>
   );
 }
@@ -213,8 +194,8 @@ export function PapersWidget() {
         <button className="btn btn-gold" style={{ height: 36, padding: '0 10px', fontSize: 14 }} onClick={add} aria-label={t('add')}>+</button>
       </div>
       <div className="between">
-        <span className="muted" style={{ fontSize: 12 }}>{t('papersWeekHint')}</span>
-        <button className="btn-link" style={{ minHeight: 28, fontSize: 12 }} onClick={(e) => set(day + 1, e)}>{t('onePaperOff')}</button>
+        <span className="muted" style={{ fontSize: 13 }}>{t('papersWeekHint')}</span>
+        <button className="btn-link" style={{ minHeight: 28, fontSize: 13 }} onClick={(e) => set(day + 1, e)}>{t('onePaperOff')}</button>
       </div>
     </div>
   );
@@ -231,7 +212,7 @@ export function RotationWidget({ onOpen }: { onOpen: () => void }) {
         <>
           <span className="title" style={{ fontSize: 17, background: p.color, padding: '2px 6px', alignSelf: 'flex-start', border: '2px solid var(--ink)' }}>{p.label}</span>
           <Meter v={daysBetween(p.start, today) + 1} goal={daysBetween(p.start, p.end) + 1} color="#5fb2e6" />
-          <span className="muted" style={{ fontSize: 12, display: 'flex', flexWrap: 'wrap', gap: '0 6px' }}><span style={{ whiteSpace: 'nowrap' }}>{t('rotationLeft', { n: daysBetween(today, p.end) })}</span>{p.mode !== 'normal' && <span style={{ whiteSpace: 'nowrap' }}>· {t(`pm_${p.mode}` as never)}</span>}</span>
+          <span className="muted" style={{ fontSize: 13, display: 'flex', flexWrap: 'wrap', gap: '0 6px' }}><span style={{ whiteSpace: 'nowrap' }}>{t('rotationLeft', { n: daysBetween(today, p.end) })}</span>{p.mode !== 'normal' && <span style={{ whiteSpace: 'nowrap' }}>· {t(`pm_${p.mode}` as never)}</span>}</span>
         </>
       ) : next ? (
         <span style={{ fontSize: 13 }}>{t('rotationNext', { label: next.label, n: daysBetween(today, next.start) })}</span>
@@ -256,7 +237,7 @@ export function StreakWidget() {
           return (
             <div key={d} className="col" style={{ alignItems: 'center', gap: 2 }}>
               <span style={{ width: '100%', height: 16, border: '2px solid var(--ink)', background: log.closed ? '#e8604c' : log.off ? '#c9b8f0' : d === today ? '#ffe8a0' : '#f3e2d2' }} />
-              <span className="muted" style={{ fontSize: 11 }}>{wd[parseYmd(d).getDay()]}</span>
+              <span className="muted" style={{ fontSize: 12 }}>{wd[parseYmd(d).getDay()]}</span>
             </div>
           );
         })}
@@ -276,7 +257,7 @@ export function NoteWidget() {
       <input className="input" style={{ height: 42, fontSize: 15 }} value={text} maxLength={80} placeholder={t('notePh')}
         onChange={(e) => setText(e.target.value)} onBlur={() => text !== v && update((s) => setNote(s, today, text.trim()))}
         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
-      {prev && <span className="muted" style={{ fontSize: 12 }}>{t('noteYesterday')} {prev}</span>}
+      {prev && <span className="muted" style={{ fontSize: 13 }}>{t('noteYesterday')} {prev}</span>}
     </div>
   );
 }
@@ -315,13 +296,13 @@ export function WidgetLibrary({ onAdd, onClose }: { onAdd: (w: WidgetCfg) => voi
         {LIB_ORDER.filter((w) => !shown.has(w)).map((w) => (
           <button key={w} className="card col" onClick={() => onAdd({ type: w, visible: true })} style={{ textAlign: 'left', gap: 4, padding: 10, cursor: 'pointer' }}>
             <span className="title" style={{ fontSize: 15 }}><span aria-hidden="true">{LIB_ICON[w]} </span>{t(`w_${w}` as never)}</span>
-            <span className="muted" style={{ fontSize: 12, lineHeight: 1.35 }}>{t(`wd_${w}` as never)}</span>
+            <span className="muted" style={{ fontSize: 13, lineHeight: 1.35 }}>{t(`wd_${w}` as never)}</span>
           </button>
         ))}
         {hiddenCounters.map((c) => (
           <button key={c.id} className="card col" onClick={() => onAdd({ type: 'counter', id: c.id, visible: true })} style={{ textAlign: 'left', gap: 4, padding: 10, cursor: 'pointer' }}>
             <span className="title" style={{ fontSize: 15 }}>{c.icon} {c.name}</span>
-            <span className="muted" style={{ fontSize: 12 }}>{t('goalLabel', { n: `${c.goal}${c.unit ? ` ${c.unit}` : ''}` })}</span>
+            <span className="muted" style={{ fontSize: 13 }}>{t('goalLabel', { n: `${c.goal}${c.unit ? ` ${c.unit}` : ''}` })}</span>
           </button>
         ))}
       </div>
@@ -438,7 +419,7 @@ export function SpendWidget() {
     <div className="col" style={{ gap: 8 }}>
       <Head set="spend" icon="📒" title={t('w_spend')} right={<span className="title" style={{ fontSize: 15, color: todaySpent > share ? '#c9442f' : undefined }}>{t('spendToday')} {money(todaySpent, lang)}</span>} />
       <Meter v={Math.max(0, budget - monthLeft)} goal={budget} color="#f2a93b" over={monthLeft < 0} />
-      <div className="between" style={{ fontSize: 12 }}>
+      <div className="between" style={{ fontSize: 13 }}>
         <span className="muted">{monthLeft >= 0 ? t('spendLeft', { n: money(monthLeft, lang) }) : t('spendOver', { n: money(-monthLeft, lang) })}</span>
         <span className="muted">{t('spendShare', { n: money(share, lang) })}</span>
       </div>
@@ -463,11 +444,11 @@ export function SpendWidget() {
           <button aria-label={t('delete')} onClick={() => update((s) => { const s2 = removeSpend(s, x.id); return s2; })} style={{ border: 'none', background: 'none', color: 'var(--choco2)', padding: 2 }}>✕</button>
         </div>
       ))}
-      {list.length > 3 && <span className="muted" style={{ fontSize: 12 }}>{t('spendMore', { n: list.length - 3 })}</span>}
+      {list.length > 3 && <span className="muted" style={{ fontSize: 13 }}>{t('spendMore', { n: list.length - 3 })}</span>}
       {evening && !paid && todaySpent <= share && (
         <button className="btn btn-outline" style={{ height: 36, fontSize: 14 }} onClick={(e) => { const r = claimBudgetDay(state, today); update((s) => claimBudgetDay(s, today).state); coin(r.coins, e); }}>{t('spendClaim')}</button>
       )}
-      {paid && <span style={{ fontSize: 12, color: '#2e7d62' }}>{t('spendKept')}</span>}
+      {paid && <span style={{ fontSize: 13, color: '#2e7d62' }}>{t('spendKept')}</span>}
     </div>
   );
 }

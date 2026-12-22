@@ -65,7 +65,7 @@ export function CalendarScreen() {
       <div className="between" style={{ minHeight: 52 }}>
         <div className="row" style={{ gap: 2 }}>
           <button className="btn-icon" style={{ border: 'none', background: 'none', width: 40, height: 44 }} aria-label="prev" onClick={() => shift(-1)}><Icon name="left" /></button>
-          <h1 className="title" style={{ margin: 0, fontSize: 23, whiteSpace: 'nowrap' }}>
+          <h1 className="title" style={{ margin: 0, fontSize: lang === 'ko' ? 23 : 17, whiteSpace: 'nowrap' }}>
             {lang === 'ko' ? t('monthTitle', { y: cursor.y, m: cursor.m + 1 }) : t('monthTitle', { y: cursor.y, mName: monthName(lang, cursor.m) })}
           </h1>
           <button className="btn-icon" style={{ border: 'none', background: 'none', width: 40, height: 44 }} aria-label="next" onClick={() => shift(1)}><Icon name="right" /></button>

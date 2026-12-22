@@ -107,7 +107,7 @@ export function TodayScreen() {
                 <span style={{ width: 32, height: 32, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: got ? '#F2C14E' : can ? '#FFE08A' : '#fff', border: `2px solid ${got || can ? '#C9822A' : '#E6D6C0'}`, animation: can ? 'wiggle .25s ease-in-out infinite alternate' : undefined }}>
                   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d={CHEST_ICON[c.at]} fill={got || can ? '#4B3426' : '#B9A390'} /></svg>
                 </span>
-                <span style={{ fontSize: 12, whiteSpace: 'nowrap', color: can ? '#8A5310' : 'var(--choco2)', fontFamily: can ? 'var(--title)' : undefined }}>{can ? t('openChest') : `${c.at}%`}</span>
+                <span style={{ fontSize: 13, whiteSpace: 'nowrap', color: can ? '#8A5310' : 'var(--choco2)', fontFamily: can ? 'var(--title)' : undefined }}>{can ? t('openChest') : `${c.at}%`}</span>
               </button>
             );
           })}
@@ -129,19 +129,19 @@ export function TodayScreen() {
               <div className="order">
                 <PressButton onTap={() => (it.steps.length ? setOpen(expanded ? null : it.id) : setSheet({ item: it }))} onLong={() => setSheet({ item: it })}>
                   <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                    <span className="title muted" style={{ fontSize: 12 }}>{t('orderNo', { n: i + 1 })}</span>
+                    <span className="title muted" style={{ fontSize: 13 }}>{t('orderNo', { n: i + 1 })}</span>
                     <span className="tag" style={{ background: cat.bg, color: cat.fg }}>{t(`cat_${it.category}` as never)}</span>
                     {carried && <span className="tag" style={{ background: '#FDEFD0', color: '#8A5310' }}>{t('regular')}</span>}
-                    {it.time && <span className="title muted" style={{ fontSize: 12 }}>{it.time}</span>}
+                    {it.time && <span className="title muted" style={{ fontSize: 13 }}>{it.time}</span>}
                     {it.seriesId && <span className="tag" style={{ background: '#E1F3EC', color: '#2E7D62' }}>↻ {(() => { const tpl = state.items.find((x) => x.id === it.seriesId); return tpl?.repeat ? repeatLabel(tpl.repeat, state.settings.lang) : ''; })()}</span>}
                     {deadlineOf(it) && !it.done && <span className="tag" style={{ background: '#FFE3DD', color: '#B23A26' }}>{t('dueTag')} {ddayLabel(today, deadlineOf(it)!)}</span>}
-                    {!it.done && <span className="title" style={{ fontSize: 12, color: '#8A5310' }}>{t('coinsPlus', { n: taskCoins(it) })}</span>}
+                    {!it.done && <span className="title" style={{ fontSize: 13, color: '#8A5310' }}>{t('coinsPlus', { n: taskCoins(it) })}</span>}
                   </div>
                   <span style={{ fontSize: 16, lineHeight: 1.3, color: it.done ? 'var(--choco2)' : 'var(--choco)', textDecoration: it.done ? 'line-through' : 'none', overflowWrap: 'anywhere' }}>{it.title}</span>
                   {it.steps.length > 0 && (
                     <div className="row" style={{ gap: 4 }}>
                       {it.steps.map((s, j) => <span key={j} style={{ width: 18, height: 6, borderRadius: 3, background: s.done ? 'var(--mint)' : 'var(--line2)' }} />)}
-                      <span className="muted" style={{ fontSize: 12 }}>{it.steps.filter((s) => s.done).length}/{it.steps.length}</span>
+                      <span className="muted" style={{ fontSize: 13 }}>{it.steps.filter((s) => s.done).length}/{it.steps.length}</span>
                     </div>
                   )}
                 </PressButton>
