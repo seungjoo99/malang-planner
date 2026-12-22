@@ -6,11 +6,13 @@ import { formatDay } from '../i18n';
 import { sleepMinOn, waterOn } from '../logic/health';
 import { goalOf } from '../logic/metrics';
 import type { WidgetType } from '../data/types';
+import { WeekStamps, WeekSummary } from './Calendar';
 import { SleepWidget, WaterWidget } from './Health';
 import { GoalEditor, MoodWidget, WidgetSetCtx } from './Widgets';
 
 /** Records: sleep, water and mood for a day of the last week, then the shop's own numbers. */
-export function RecordsScreen() {
+export function RecordsScreen({ onNextWeek }: { onNextWeek: (day: string) => void }) {
+  const [week, setWeek] = useState(false);
   const { state, t, today } = useStore();
   // null follows today, so the screen moves on by itself when the day changes
   const [picked, setPicked] = useState<string | null>(null);
@@ -23,7 +25,7 @@ export function RecordsScreen() {
   return (
     <div className="page-inner">
       <div className="col" style={{ gap: 2, minHeight: 52 }}>
-        <h1 className="title" style={{ margin: 0, fontSize: 26 }}>{t('logTitle')}</h1>
+        <h1 className="title" style={{ margin: 0, fontSize: 26 }}>{t('tabLog')}</h1>
         <span className="muted" style={{ fontSize: 14 }}>{t('logHint')}</span>
       </div>
       <div className="card col" style={{ gap: 8, padding: 10 }}>
@@ -52,6 +54,9 @@ export function RecordsScreen() {
         </div>
       </WidgetSetCtx.Provider>
       <RecordsBody />
+      <WeekStamps />
+      <button className="btn btn-outline" onClick={() => setWeek(true)}>📊 {t('weekSummary')}</button>
+      {week && <WeekSummary onClose={() => setWeek(false)} onNextWeek={(d) => { setWeek(false); onNextWeek(d); }} />}
       {goalEdit && <GoalEditor type={goalEdit} onClose={() => setGoalEdit(null)} />}
     </div>
   );

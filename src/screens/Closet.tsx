@@ -45,7 +45,7 @@ export function ClosetScreen() {
   return (
     <div className="page-inner">
       <div className="between" style={{ minHeight: 52 }}>
-        <h1 className="title" style={{ margin: 0, fontSize: 26 }}>{t('upstairsTitle')}</h1>
+        <h1 className="title" style={{ margin: 0, fontSize: 26 }}>{t('tabCloset')}</h1>
         <span className="pill hud"><CoinIcon size={18} /> {p.coins.toLocaleString()}</span>
       </div>
       <div className="seg">

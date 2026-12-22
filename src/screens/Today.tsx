@@ -8,6 +8,7 @@ import { activeChests, closeDay, completeTask, dayLog, isCarriedOver, liveStreak
 import { deadlineOf, isLight, isOff, periodOn, repeatLabel, sideMenus } from '../logic/planner';
 import { ddayLabel } from '../logic/dates';
 import { HabitWidget } from './Home';
+import { FocusOven } from './Focus';
 import { moodFor } from '../logic/reminders';
 import { Character } from '../scene/Art';
 import { MAKE_SECONDS, PixelMake } from '../scene/Pixel';
@@ -22,7 +23,9 @@ const CHEST_ICON: Record<number, string> = {
   100: 'M1 5 L4.5 8 L8 2 L11.5 8 L15 5 L13.5 14 H2.5 Z',
 };
 
-export function TodayScreen() {
+export type TodayView = 'list' | 'focus';
+
+export function TodayScreen({ view, setView }: { view: TodayView; setView: (v: TodayView) => void }) {
   const { state, update, t, today, season } = useStore();
   const fx = useFx();
   const p = state.profile!;
@@ -66,7 +69,7 @@ export function TodayScreen() {
     <div className="page-inner">
       <div className="between" style={{ minHeight: 52 }}>
         <div className="col" style={{ gap: 2 }}>
-          <h1 className="title" style={{ margin: 0, fontSize: 26 }}>{t('todayTitle')}</h1>
+          <h1 className="title" style={{ margin: 0, fontSize: 26 }}>{t('tabToday')}</h1>
           <span className="muted" style={{ fontSize: 14 }}>{formatDay(state.settings.lang, today)}</span>
         </div>
         <div className="row" style={{ gap: 6 }}>
@@ -75,6 +78,13 @@ export function TodayScreen() {
         </div>
       </div>
 
+      <div className="seg">
+        <button aria-pressed={view === 'list'} onClick={() => setView('list')}>{t('viewList')}</button>
+        <button aria-pressed={view === 'focus'} onClick={() => setView('focus')}>{t('viewFocus')}{state.focus ? ' ⏱️' : ''}</button>
+      </div>
+
+      {view === 'focus' && <FocusOven />}
+      {view === 'list' && <>
       {(off || period) && (
         <div className="card row" style={{ gap: 10, borderRadius: 20, background: off ? '#EFE6F7' : period!.color, boxShadow: 'none' }}>
           <span style={{ fontSize: 22 }} aria-hidden="true">{off ? '🌙' : light ? '🍃' : '📌'}</span>
@@ -181,6 +191,8 @@ export function TodayScreen() {
           {log.closed ? t('closedToday') : t('closeShop')}
         </button>
       )}
+
+      </>}
 
       {sheet && <ItemSheet initial={sheet.item} date={today} onClose={() => setSheet(null)} />}
       {quick && <QuickShow key={quick.key} coins={quick.coins} stars={quick.stars} v={quick.v} onDone={() => setQuick(null)} />}

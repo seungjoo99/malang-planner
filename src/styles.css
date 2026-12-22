@@ -50,9 +50,7 @@ html[data-lang='en'] .title { font-weight: 600; }
 .app { position: relative; height: 100%; overflow: hidden; isolation: isolate; }
 .bg { position: fixed; inset: 0; z-index: -1; overflow: hidden;
   background: linear-gradient(180deg, #8ED0FF 0%, #BFE3FF 32%, #E7DEFF 62%, #FFF1E2 86%, #FFF4E6 100%); }
-.cross { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; }
-.cross-track { position: absolute; inset: 0; transition: transform .38s cubic-bezier(.2,.8,.2,1); will-change: transform; }
-.cross-track.dragging { transition: none; }
+.screens { position: absolute; inset: 0; }
 .page { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .page-inner { max-width: 560px; margin: 0 auto; padding: calc(14px + var(--safe-t)) 16px calc(var(--nav-h) + 84px + var(--safe-b)); display: flex; flex-direction: column; gap: 12px; }
 @media (min-width: 640px) { .page-inner { max-width: 720px; padding-left: 28px; padding-right: 28px; } }
@@ -277,12 +275,15 @@ html[data-phase='night'] .bg::after { background: linear-gradient(180deg, rgba(1
 html[data-phase='night'] .page :is(h1, h2, .muted, .title, .label, span):not(:is(.card, .order, .bubble, .pill, .btn, .chip, .sheet, .tag, .px-frame, .seg, .stamp) *):not(.tag, .pill, .chip, .stamp) { color: #fff7ee; }
 html[data-phase='night'] .page .bar { border-color: #fff7ee; }
 
+/* the screens that aren't open keep their place but take no touches */
+.page[inert] { visibility: hidden; }
+
 /* ---------- bottom tabs ---------- */
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; display: flex; padding: 0 4px var(--safe-b);
   background: var(--panel); border-top: 3px solid var(--ink); }
 .tabbar button { flex: 1 1 0; min-width: 0; height: calc(var(--nav-h) - 3px); border: none; background: none; padding: 0; color: var(--choco2);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; touch-action: manipulation; }
-.tabbar span { font-family: var(--title); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.tabbar span { font-family: var(--title); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
 .tabbar svg { transition: transform .1s; }
 .tabbar button:active svg { transform: translateY(2px); }
 .tabbar button.on { background: #ffe8a0; color: var(--choco); box-shadow: inset 0 4px 0 #e8604c; }
@@ -317,9 +318,12 @@ h1.title, .num { font-family: var(--pixel); font-weight: 400; letter-spacing: 0;
 /* only My Shop shows the full sky; other screens sit on a calm version of it so words stand out */
 .app { background: #fff4e6; }
 .bg { transition: opacity .4s; }
-.app:has(.cross):not([data-screen='home']) .bg { opacity: .3; }
+.app:has(.screens):not([data-screen='home']) .bg { opacity: .3; }
 html[data-phase='night'] .app { background: #232a58; }
-@media (max-width: 639px) { .app:not([data-screen='home']) .gear-fab { display: none; } }
+/* phones: the gear sits in My Shop's own row instead of floating over the text */
+@media (max-width: 639px) { .gear-fab { display: none; } }
+@media (min-width: 640px) { .home-gear { display: none; } }
+html[data-phase='night'] .page-inner > .between > .row > .btn-icon:not(.btn) { color: #fff7ee; }
 
 /* our shop's awning along the top of the main cards */
 .awn { position: relative; padding-top: 24px; }

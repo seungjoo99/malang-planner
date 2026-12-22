@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CATEGORY_COLOR } from '../data/catalog';
 import { useStore } from '../data/store';
 import type { Item } from '../data/types';
@@ -15,7 +15,8 @@ import { GcalRefreshBar, GcalSettings, GEventRow, GEventSheet } from '../compone
 import { calColor, eventsOn } from '../logic/gcal';
 import type { GEvent } from '../data/types';
 
-export function CalendarScreen() {
+/** `jump` opens a given day when another screen links here. */
+export function CalendarScreen({ jump }: { jump?: { day: string } | null }) {
   const { state, t, today } = useStore();
   const lang = state.settings.lang;
   const [cursor, setCursor] = useState(() => {
@@ -24,7 +25,6 @@ export function CalendarScreen() {
   });
   const [selected, setSelected] = useState(today);
   const [sheet, setSheet] = useState<{ item?: Item } | null>(null);
-  const [week, setWeek] = useState(false);
   const [paint, setPaint] = useState<{ p?: Period } | null>(null);
   const [gev, setGev] = useState<GEvent | null>(null);
   const [link, setLink] = useState(false);
@@ -59,6 +59,12 @@ export function CalendarScreen() {
   const evByDay = new Map(grid.map((d) => [d, eventsOn(state, d)]));
   const dayEvents = eventsOn(state, selected);
   const dayItems = (byDay.get(selected) ?? []).slice().sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'));
+
+  useEffect(() => {
+    if (jump) goDay(jump.day);
+    // only when a new link comes in
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jump]);
 
   return (
     <div className="page-inner">
@@ -137,7 +143,6 @@ export function CalendarScreen() {
       </button>
 
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-        <button className="btn btn-outline" style={{ flex: 1, minWidth: 140 }} onClick={() => setWeek(true)}>📊 {t('weekSummary')}</button>
         <button className="btn btn-outline" style={{ flex: 1, minWidth: 140 }} onClick={() => setPaint({})}>🖍️ {t('paintPeriod')}</button>
       </div>
       {(state.periods ?? []).filter((p) => p.end >= today).length > 0 && (
@@ -150,10 +155,8 @@ export function CalendarScreen() {
         </div>
       )}
 
-      <WeekStamps />
       <UpcomingDdays onOpen={(it) => setSheet({ item: it })} />
       {sheet && <ItemSheet initial={sheet.item} date={selected} onClose={() => setSheet(null)} />}
-      {week && <WeekSummary onClose={() => setWeek(false)} onNextWeek={(d) => { setWeek(false); goDay(d); }} />}
       {link && <Sheet title={t('gcalTitle')} onClose={() => setLink(false)}><GcalSettings bare /></Sheet>}
       {gev && <GEventSheet ev={gev} onClose={() => setGev(null)} />}
       {paint && <PeriodSheet initial={paint.p} onClose={() => setPaint(null)} />}
@@ -171,7 +174,7 @@ function GcalIcon() {
   );
 }
 
-function WeekStamps() {
+export function WeekStamps() {
   const { state, t, today } = useStore();
   const d0 = parseYmd(today);
   const start = addDays(today, -d0.getDay());
@@ -224,7 +227,7 @@ function UpcomingDdays({ onOpen }: { onOpen: (it: Item) => void }) {
 }
 
 /** Weekly summary: what sold, where the time went, what was missed, what's due next week. */
-function WeekSummary({ onClose, onNextWeek }: { onClose: () => void; onNextWeek: (day: string) => void }) {
+export function WeekSummary({ onClose, onNextWeek }: { onClose: () => void; onNextWeek: (day: string) => void }) {
   const { state, t, today } = useStore();
   const lang = state.settings.lang;
   const start = weekStart(today);

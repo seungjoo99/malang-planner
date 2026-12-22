@@ -126,7 +126,7 @@ function upcomingDdays(s: ReturnType<typeof useStore>['state'], today: string) {
     .sort((a, b) => (a.n < 0 ? -1000 + a.n : a.n) - (b.n < 0 ? -1000 + b.n : b.n));
 }
 
-export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
+export function HomeScreen({ goTo, onSettings }: { onSettings: () => void; goTo: (id: 'today' | 'focus' | 'calendar') => void }) {
   const { state, update, t, today } = useStore();
   const [editing, setEditing] = useState(false);
   const [triage, setTriage] = useState(false);
@@ -179,7 +179,10 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
       <div className="between" style={{ minHeight: 24 }}>
         <span className="muted" style={{ fontSize: 13 }}>{editing ? t('editWidgets') : t('longPressHint')}</span>
         {editing ? <button className="btn btn-gold" style={{ height: 36, fontSize: 15 }} onClick={() => setEditing(false)}>{t('widgetsDone')}</button>
-          : <button className="btn btn-outline" style={{ height: 34, fontSize: 14 }} onClick={() => setEditing(true)}>{t('edit')}</button>}
+          : <div className="row" style={{ gap: 8 }}>
+              <button className="btn btn-outline" style={{ height: 40, fontSize: 14 }} onClick={() => setEditing(true)}>{t('edit')}</button>
+              <button className="btn btn-outline home-gear" style={{ width: 40, height: 40, padding: 0 }} aria-label={t('settings')} onClick={onSettings}><Icon name="gear" size={20} /></button>
+            </div>}
       </div>
       <WidgetSetCtx.Provider value={openSettings}>
       <div className={`widgets${editing ? ' editing' : ''}`}>
@@ -203,7 +206,7 @@ export function HomeScreen({ goTo }: { goTo: (id: string) => void }) {
             {w.type === 'water' && <WaterWidget />}
             {w.type === 'sleep' && <SleepWidget />}
             {w.type === 'caffeine' && <CaffeineWidget />}
-            {w.type === 'focus' && <FocusWidget onOpen={() => !editing && goTo('kitchen')} />}
+            {w.type === 'focus' && <FocusWidget onOpen={() => !editing && goTo('focus')} />}
             {w.type === 'mood' && <MoodWidget />}
             {w.type === 'meds' && <MedsWidget />}
             {w.type === 'questions' && <QuestionsWidget />}

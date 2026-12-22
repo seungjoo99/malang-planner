@@ -1,4 +1,4 @@
-/** Cake tower: the break-time mini-game in the Kitchen. Rules live in logic/stack.ts. */
+/** Game tab: cake tower, the break-time mini-game. Rules live in logic/stack.ts. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { REWARD } from '../data/catalog';
@@ -73,7 +73,20 @@ function draw(c: CanvasRenderingContext2D, g: StackGame, fx: Fx, season: Season)
   if (!g.over) drawCake(c, g.cur, yOf(g.layers.length) - 6, flavours[g.layers.length % flavours.length]);
 }
 
-export function CakeGameCard() {
+export function GameScreen() {
+  const { t } = useStore();
+  return (
+    <div className="page-inner">
+      <div className="col" style={{ gap: 2, minHeight: 52 }}>
+        <h1 className="title" style={{ margin: 0, fontSize: 26 }}>{t('tabGame')}</h1>
+        <span className="muted" style={{ fontSize: 14 }}>{t('gameSub')}</span>
+      </div>
+      <CakeGameCard />
+    </div>
+  );
+}
+
+function CakeGameCard() {
   const { state, t, today, season } = useStore();
   const [open, setOpen] = useState(false);
   const f = FLAVOURS[season];

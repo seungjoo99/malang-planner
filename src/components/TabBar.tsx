@@ -8,8 +8,8 @@ const ART = {
   home: ['.kkkkkkkkkk.', 'krrwwrrwwrrk', 'krrwwrrwwrrk', 'krrwwrrwwrrk', 'kkkkkkkkkkkk', '.kyyyyyyyyk.', '.kybbykkkyk.', '.kybbykrkyk.', '.kyyyykrkyk.', '.kyyyykrkyk.', '.kkkkkkkkkk.'],
   today: ['.kkkkkkkkkk.', '.kwwwwwwwwk.', '.kwrrrrrwwk.', '.kwwwwwwwwk.', '.kwccccwgwk.', '.kwwwwwwwwk.', '.kwccccwgwk.', '.kwwwwwwwwk.', '.kwccccwcwk.', '.kwwwwwwwwk.', '.kwkkwwkkwk.', '.kk..kk..kk.'],
   log: ['.....kk.....', '....kbbk....', '....kbbk....', '...kbbbbk...', '..kbbbbbbk..', '..kbwbbbbk..', '.kbwbbbbbbk.', '.kbwbbbbbbk.', '.kbbbbbbbbk.', '..kbbbbbbk..', '...kkkkkk...'],
-  kitchen: ['...kkkkkk...', '.kkwwwwwwkk.', 'kwwwwwwwwwwk', 'kwwwwwwwwwwk', 'kwwwwwwwwwwk', '.kwwcwwcwwk.', '..kwcwwcwk..', '..kwcwwcwk..', '..kkkkkkkk..', '..krrrrrrk..', '..kkkkkkkk..'],
-  closet: ['....kkkk....', '...k....k...', '...k....k...', '.kkkkkkkkkk.', '.kppppppppk.', '.kppppppppk.', '.kppyppyppk.', '.kpppyypppk.', '.kppppppppk.', '.kppppppppk.', '.kkkkkkkkkk.'],
+  game: ['............', '..kkk..kkk..', '.kpppkkpppk.', 'kppppppppppk', 'kppwpppprppk', 'kpwwwppppypk', 'kppwpppprppk', 'kppppppppppk', 'kpppkkkkpppk', 'kppk....kppk', '.kk......kk.'],
+  closet: ['....kkkk....', '...k....k...', '...k....k...', '.kkkkkkkkkk.', '.kggggggggk.', '.kggggggggk.', '.kggyggyggk.', '.kgggyygggk.', '.kggggggggk.', '.kggggggggk.', '.kkkkkkkkkk.'],
 };
 export type TabId = keyof typeof ART;
 
@@ -21,14 +21,14 @@ function TabIcon({ id }: { id: TabId }) {
   );
 }
 
-export function TabBar({ tabs, current, onGo }: { tabs: { id: TabId; short: TKey; label: TKey }[]; current: string; onGo: (id: string) => void }) {
+export function TabBar({ tabs, current, onGo }: { tabs: { id: TabId; label: TKey }[]; current: string; onGo: (id: TabId) => void }) {
   const { t } = useStore();
   return (
     <nav className="tabbar" aria-label={t('tabsLabel')}>
       {tabs.map((x) => (
-        <button key={x.id} className={x.id === current ? 'on' : ''} aria-current={x.id === current ? 'page' : undefined} aria-label={t(x.label)} onClick={() => onGo(x.id)}>
+        <button key={x.id} className={x.id === current ? 'on' : ''} aria-current={x.id === current ? 'page' : undefined} onClick={() => onGo(x.id)}>
           <TabIcon id={x.id} />
-          <span>{t(x.short)}</span>
+          <span>{t(x.label)}</span>
         </button>
       ))}
     </nav>
