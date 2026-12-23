@@ -239,7 +239,7 @@ function MakeOverlay({ coins, season, onDone }: { coins: number; season: Season;
     <div className="overlay make-overlay" onClick={onDone} role="dialog" aria-label={t('made', { dessert })}>
       <div className="make-stage">
         <div className="px-frame">
-          <PixelMake species={state.profile!.species} outfit={state.profile!.outfit} season={season} motion={motion} />
+          <PixelMake species={state.profile!.species} outfit={state.profile!.outfit} season={season} motion={motion} deco={state.profile!.deco} />
         </div>
         <div className="make-caption" style={{ animationDelay: `${reveal}s` }}>
           <span className="title">{t('made', { dessert })}</span>

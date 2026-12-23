@@ -190,7 +190,6 @@ html[data-lang='en'] .title { font-weight: 600; }
 @keyframes q-pop { 0% { transform: scale(0); opacity: 0 } 25% { transform: scale(1.35); opacity: 1 } 45% { transform: scale(.95) } 60% { transform: scale(1) } 85% { opacity: 1 } 100% { opacity: 0; transform: translateY(-20px) } }
 @keyframes q-rise { 0%, 20% { transform: translateY(10px); opacity: 0 } 40% { transform: translateY(0); opacity: 1 } 85% { opacity: 1 } 100% { opacity: 0; transform: translateY(-16px) } }
 @media (prefers-reduced-motion: reduce) { .quick-show * { animation-duration: .01s !important; } }
-.deco-row { position: absolute; left: 6%; right: 6%; bottom: 4%; display: flex; justify-content: space-between; font-size: clamp(20px, 5vw, 30px); pointer-events: none; filter: drop-shadow(0 2px 2px rgba(75,52,38,.25)); }
 /* focus oven */
 .oven { width: 180px; height: 150px; border-radius: 26px; background: linear-gradient(180deg,#C8D3DA,#9FAEB8); box-shadow: inset 0 -8px 0 #84939D, 0 8px 18px rgba(75,52,38,.18); display: flex; align-items: center; justify-content: center; }
 .oven-window { position: relative; width: 132px; height: 96px; border-radius: 18px; background: #3B2A22; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 5px #6E7E88; }

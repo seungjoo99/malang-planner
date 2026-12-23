@@ -5,6 +5,8 @@ import { buy, canBuy, toggleDeco } from '../logic/planner';
 import { useStore } from '../data/store';
 import type { Outfit, Profile, Species } from '../data/types';
 import { Character } from '../scene/Art';
+import type { DecoId } from '../scene/decoArt';
+import { PixelDeco } from '../scene/Pixel';
 import { CoinIcon, StarIcon, useFx } from '../components/ui';
 
 export function ClosetScreen() {
@@ -20,7 +22,9 @@ export function ClosetScreen() {
     const on = p.deco?.includes(x.id);
     return (
       <div key={x.id} className="col" style={{ alignItems: 'center', gap: 4, padding: '10px 4px', borderRadius: 16, background: '#fff', boxShadow: `0 3px 0 ${on ? 'var(--gold-d)' : 'var(--line)'}`, border: `2.5px solid ${on ? 'var(--gold)' : 'transparent'}`, opacity: st === 'season' ? 0.55 : 1 }}>
-        <span style={{ fontSize: 34, lineHeight: '44px' }} aria-hidden="true">{x.icon}</span>
+        {x.kind === 'deco'
+          ? <span style={{ height: 72, display: 'flex', alignItems: 'center' }}><PixelDeco id={x.id as DecoId} size={68} /></span>
+          : <span style={{ fontSize: 34, lineHeight: '44px' }} aria-hidden="true">{x.icon}</span>}
         <span className="title" style={{ fontSize: 14, textAlign: 'center' }}>{name(x)}</span>
         {owned ? (
           x.kind === 'deco'

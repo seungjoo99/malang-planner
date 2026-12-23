@@ -6,6 +6,7 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import type { Mood, Outfit, Season, Species } from '../data/types';
 import { PX } from './pixel.generated';
+import { DECO_ART, decoRects, decoScene, type DecoId } from './decoArt';
 import { blinkRects, charRects, charSvg } from './pixelChar';
 
 let uid = 0;
@@ -57,7 +58,7 @@ function windowSnow(season: Season, id: string) {
   return `<defs><clipPath id="${id}"><rect x="7" y="15" width="22" height="22"/></clipPath></defs><g clip-path="url(#${id})"><g class="px-fall">${p}</g></g>`;
 }
 
-export const PixelShop = memo(function PixelShop(p: { species: Species; outfit: Outfit; mood: Mood; season: Season; size: number; phase?: Phase }) {
+export const PixelShop = memo(function PixelShop(p: { species: Species; outfit: Outfit; mood: Mood; season: Season; size: number; phase?: Phase; deco?: string[] }) {
   const now = usePhase();
   const phase = p.phase ?? now;
   const html = useMemo(() => {
@@ -65,8 +66,8 @@ export const PixelShop = memo(function PixelShop(p: { species: Species; outfit: 
     return svgOpen() + room(p.season, phase, id) + PX.counter
       + charRects(p.species, p.outfit, p.mood) + PX.deco[p.season]
       + (p.mood === 'normal' ? `<g class="px-blink">${blinkRects(p.species)}</g>` : '')
-      + lighting(phase) + '</svg>';
-  }, [p.species, p.outfit, p.mood, p.season, phase]);
+      + decoScene(p.deco) + lighting(phase) + '</svg>';
+  }, [p.species, p.outfit, p.mood, p.season, phase, p.deco]);
   return <div className="px-scene" style={{ width: p.size, lineHeight: 0 }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
@@ -98,12 +99,12 @@ export const MAKE_SECONDS = TOTAL;
  * The making show. Winter plays the full pour, bake and reveal with the person's character;
  * other seasons (their making frames aren't drawn yet) show the counter with the dessert popping up.
  */
-export const PixelMake = memo(function PixelMake(p: { species: Species; outfit: Outfit; season: Season; motion: boolean }) {
+export const PixelMake = memo(function PixelMake(p: { species: Species; outfit: Outfit; season: Season; motion: boolean; deco?: string[] }) {
   const phase = usePhase();
   const html = useMemo(() => {
     const n = ++uid, pre = `pxm${n}`;
     const rm = room(p.season, phase, `${pre}w`);
-    const light = lighting(phase);
+    const light = decoScene(p.deco) + lighting(phase);
     if (p.season !== 'winter') {
       const [w, h] = PX.dessertBox[p.season];
       return `${svgOpen()}${rm}${PX.counter}${charRects(p.species, p.outfit, 'happy')}${PX.deco[p.season]}${light}
@@ -115,7 +116,7 @@ export const PixelMake = memo(function PixelMake(p: { species: Species; outfit: 
       <g class="${pre}cn">${charRects(p.species, p.outfit, 'normal')}</g>
       <g class="${pre}cl">${charRects(p.species, p.outfit, 'normal', 'ladle')}</g>
       <g class="${pre}ch">${charRects(p.species, p.outfit, 'happy')}</g>${frames}${light}</svg>`;
-  }, [p.species, p.outfit, p.season, p.motion, phase]);
+  }, [p.species, p.outfit, p.season, p.motion, phase, p.deco]);
   return <div className="px-scene" style={{ lineHeight: 0 }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
@@ -128,4 +129,11 @@ export function PixelDessert({ season, size = 40 }: { season: Season; size?: num
   const [w, h] = PX.dessertBox[season];
   const s = size / Math.max(w, h);
   return <svg width={Math.round(w * s)} height={Math.round(h * s)} viewBox={`0 0 ${w} ${h}`} shapeRendering="crispEdges" aria-hidden="true" dangerouslySetInnerHTML={{ __html: PX.dessert[season] }} />;
+}
+
+/** One shop decoration on its own, for the shop list. */
+export function PixelDeco({ id, size = 60 }: { id: DecoId; size?: number }) {
+  const { rows } = DECO_ART[id];
+  const w = rows[0].length, h = rows.length, s = size / Math.max(w, h);
+  return <svg width={Math.round(w * s)} height={Math.round(h * s)} viewBox={`0 0 ${w} ${h}`} shapeRendering="crispEdges" aria-hidden="true" dangerouslySetInnerHTML={{ __html: decoRects(id) }} />;
 }
