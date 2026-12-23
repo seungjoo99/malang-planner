@@ -5,7 +5,7 @@ import { useStore } from '../data/store';
 import type { GEvent, Item, Habit, HabitType, WidgetCfg, WidgetType } from '../data/types';
 import { daysBetween, ddayLabel } from '../logic/dates';
 import { moodFor, reminderLines } from '../logic/reminders';
-import { levelOf, liveStreak, progress, setHabit, todayTasks } from '../logic/rewards';
+import { addDayHabit, levelOf, liveStreak, progress, removeDayHabit, setHabit, todayTasks } from '../logic/rewards';
 import { needsTriage, openDeadlines } from '../logic/planner';
 import { TriageSheet } from '../components/Triage';
 import { SetBtn, WidgetSetCtx, BudgetEditor, SpendWidget, CaffeineWidget, CounterEditor, CounterWidget, FocusWidget, GOAL_WIDGETS, GoalEditor, MedsEditor, MedsWidget, MoodWidget, NoteWidget, PapersWidget, QuestionsWidget, RotationWidget, StreakWidget, WidgetLibrary } from './Widgets';
@@ -349,7 +349,8 @@ function Ring({ value, target, color }: { value: number; target: number; color: 
 export function HabitWidget({ type }: { type: HabitType }) {
   const { state, update, t, today } = useStore();
   const fx = useFx();
-  const habits = state.habits.filter((h) => h.type === type);
+  const [adding, setAdding] = useState(false);
+  const habits = state.habits.filter((h) => h.type === type && (!h.day || h.day === today));
   const logs = state.habitLogs[today] ?? {};
   const reset = (h: Habit) => update((s) => setHabit(s, h.id, 0, today).state);
   const bump = (h: Habit, e: React.MouseEvent) => {
@@ -385,30 +386,100 @@ export function HabitWidget({ type }: { type: HabitType }) {
                 <Ring value={v} target={h.target} color={v >= h.target ? '#5DBB9B' : '#E8604C'} />
                 <span style={{ fontSize: 14, lineHeight: 1.25 }}>
                   {h.name}<br />
-                  <b className="title" style={{ fontWeight: 400 }}>{v >= h.target ? '✓ ' : ''}{v} / {h.target}{h.unit ? ` ${h.unit}` : ''}</b>
+                  <b className="title" style={{ fontWeight: 400 }}>{v >= h.target ? '✓ ' : ''}{h.day ? v : `${v} / ${h.target}`}{h.unit ? ` ${h.unit}` : ''}</b>
                 </span>
               </button>
-              {v > 0 && <button aria-label={t('resetHabit')} title={t('resetHabit')} onClick={() => reset(h)} style={{ width: 32, height: 32, border: 'none', borderRadius: 10, background: 'var(--line2)', color: 'var(--choco2)', fontSize: 14 }}>↺</button>}
+              {h.day ? (
+                <button aria-label={t('delete')} title={t('delete')} onClick={() => update((s) => removeDayHabit(s, h.id, today))} style={{ width: 32, height: 32, padding: 0, border: 'none', borderRadius: 10, background: 'var(--line2)', color: 'var(--choco2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={14} /></button>
+              ) : v > 0 && <button aria-label={t('resetHabit')} title={t('resetHabit')} onClick={() => reset(h)} style={{ width: 32, height: 32, border: 'none', borderRadius: 10, background: 'var(--line2)', color: 'var(--choco2)', fontSize: 14 }}>↺</button>}
             </div>
           );
         })
       )}
       {habits.length === 0 && <span className="muted" style={{ fontSize: 13 }}>{t('habitsEmpty')}</span>}
+      {type === 'exercise' && (
+        <button className="btn btn-outline" style={{ height: 40, fontSize: 14, padding: '0 8px', marginTop: 'auto' }} onClick={() => setAdding(true)}><Icon name="plus" size={14} /> {t('exOther')}</button>
+      )}
+      {adding && <ExerciseSheet onClose={() => setAdding(false)} />}
     </div>
   );
 }
 
-function HabitEditor({ type, onClose }: { type: HabitType; onClose: () => void }) {
+/** Add any exercise: as something done today, or as a new daily goal. */
+function ExerciseSheet({ onClose }: { onClose: () => void }) {
   const { state, update, t, today } = useStore();
-  const [list, setList] = useState<Habit[]>(state.habits.filter((h) => h.type === type));
+  const fx = useFx();
+  const ko = state.settings.lang === 'ko';
+  const [name, setName] = useState('');
+  const [amount, setAmount] = useState('30');
+  const [unit, setUnit] = useState(ko ? '분' : 'min');
+  const [daily, setDaily] = useState(false);
+  const [err, setErr] = useState(false);
+  // what they added before comes first, then common ones
+  const picks = [
+    ...state.habits.filter((h) => h.type === 'exercise' && h.day).reverse().map((h) => ({ name: h.name, n: h.target, unit: h.unit })),
+    ...EXERCISES.map((x) => (ko ? { name: x.ko, n: x.n, unit: x.reps ? '회' : '분' } : { name: x.en, n: x.n, unit: x.reps ? 'reps' : 'min' })),
+  ].filter((x, i, l) => l.findIndex((y) => y.name === x.name) === i).slice(0, 8);
+  const save = () => {
+    if (!name.trim()) return setErr(true);
+    const h: Habit = { id: newId(), type: 'exercise', name: name.trim(), target: Math.max(1, Math.round(Number(amount)) || 1), unit: unit.trim() };
+    if (daily) update((s) => ({ ...s, habits: [...s.habits, h] }));
+    else {
+      const { coins } = addDayHabit(state, h, today);
+      update((s) => addDayHabit(s, h, today).state);
+      fx.toast(`${t('exSaved', { name: h.name })}${coins ? ` ${t('coinsPlus', { n: coins })}` : ''}`);
+    }
+    onClose();
+  };
+  return (
+    <Sheet title={t('exOther')} onClose={onClose}>
+      <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+        {picks.map((x) => (
+          <button key={x.name} className="btn btn-outline" style={{ height: 40, fontSize: 14, padding: '0 12px' }} aria-pressed={name === x.name}
+            onClick={() => { setName(x.name); setAmount(String(x.n)); setUnit(x.unit); setErr(false); }}>{x.name}</button>
+        ))}
+      </div>
+      <label className="col" style={{ gap: 4 }}>
+        <span className="label">{t('habitName')}</span>
+        <input className="input" value={name} maxLength={20} placeholder={t('exNamePh')} onChange={(e) => { setName(e.target.value); setErr(false); }} />
+        {err && <span style={{ color: '#B23A26', fontSize: 13 }}>{t('exNeedName')}</span>}
+      </label>
+      <div className="row">
+        <label className="col" style={{ flex: 1, gap: 4, minWidth: 0 }}><span className="label">{t('exAmount')}</span><input className="input" type="number" min={1} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+        <label className="col" style={{ flex: 1, gap: 4, minWidth: 0 }}><span className="label">{t('habitUnit')}</span><input className="input" value={unit} maxLength={8} onChange={(e) => setUnit(e.target.value)} /></label>
+      </div>
+      <div className="seg">
+        <button aria-pressed={!daily} onClick={() => setDaily(false)}>{t('exToday')}</button>
+        <button aria-pressed={daily} onClick={() => setDaily(true)}>{t('exDaily')}</button>
+      </div>
+      <span className="muted" style={{ fontSize: 13 }}>{t(daily ? 'exDailyHint' : 'exTodayHint')}</span>
+      <div className="row"><button className="btn btn-white" onClick={onClose}>{t('cancel')}</button><button className="btn btn-gold" style={{ flex: 1 }} onClick={save}>{t('save')}</button></div>
+    </Sheet>
+  );
+}
+
+const EXERCISES = [
+  { ko: '달리기', en: 'Running', n: 30 },
+  { ko: '자전거', en: 'Cycling', n: 30 },
+  { ko: '수영', en: 'Swimming', n: 40 },
+  { ko: '요가', en: 'Yoga', n: 30 },
+  { ko: '필라테스', en: 'Pilates', n: 50 },
+  { ko: '헬스', en: 'Gym', n: 60 },
+  { ko: '스트레칭', en: 'Stretching', n: 10 },
+  { ko: '팔굽혀펴기', en: 'Push-ups', n: 20, reps: true },
+];
+
+export function HabitEditor({ type, onClose }: { type: HabitType; onClose: () => void }) {
+  const { state, update, t, today } = useStore();
+  const [list, setList] = useState<Habit[]>(state.habits.filter((h) => h.type === type && !h.day));
   const save = () => {
     const keep = new Set(list.map((h) => h.id));
     update((s0) => {
       let s1 = s0;
-      for (const h of s0.habits.filter((x) => x.type === type && !keep.has(x.id))) s1 = setHabit(s1, h.id, 0, today).state;
+      for (const h of s0.habits.filter((x) => x.type === type && !x.day && !keep.has(x.id))) s1 = setHabit(s1, h.id, 0, today).state;
       return s1;
     });
-    update((s) => ({ ...s, habits: [...s.habits.filter((h) => h.type !== type), ...list.filter((h) => h.name.trim()).map((h) => ({ ...h, target: Math.max(1, Number(h.target) || 1) }))] }));
+    update((s) => ({ ...s, habits: [...s.habits.filter((h) => h.type !== type || h.day), ...list.filter((h) => h.name.trim()).map((h) => ({ ...h, target: Math.max(1, Number(h.target) || 1) }))] }));
     onClose();
   };
   const set = (i: number, patch: Partial<Habit>) => setList((l) => l.map((h, j) => (j === i ? { ...h, ...patch } : h)));

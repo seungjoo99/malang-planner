@@ -45,7 +45,7 @@ export function reminderLines(s: AppState, today: string, now: Date, t: T): Line
   const logs = s.habitLogs[today] ?? {};
   const hour = now.getHours();
   const meals = s.habits.filter((h) => h.type === 'meal' && (logs[h.id] ?? 0) < h.target);
-  const ex = s.habits.filter((h) => h.type === 'exercise' && (logs[h.id] ?? 0) < h.target);
+  const ex = s.habits.filter((h) => h.type === 'exercise' && !h.day && (logs[h.id] ?? 0) < h.target);
   const mealDue = meals.find((h) => (h.id === 'h-b' && hour >= 10) || (h.id === 'h-l' && hour >= 14) || (h.id === 'h-d' && hour >= 20)) ?? (hour >= 13 ? meals.find((h) => !['h-b', 'h-l', 'h-d'].includes(h.id)) : undefined);
   if (mealDue) out.push({ text: ko ? `${mealDue.name} 챙겨 먹었어? 식단 칸에 체크해 줘${tail}` : `Did you have ${mealDue.name.toLowerCase()}? Tick it in Meals${tail}` });
   if (hour >= 17 && ex.length) out.push({ text: ko ? `${ex[0].name} 아직이야. 잠깐 몸 좀 풀자${tail}` : `${ex[0].name} isn't done yet. Quick stretch?${tail}` });

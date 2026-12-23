@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CATEGORIES, CATEGORY_COLOR, TEMPLATES, type TemplateId } from '../data/catalog';
 import { newId } from '../data/defaults';
 import { useStore } from '../data/store';
-import type { Category, Item, ItemKind, Repeat } from '../data/types';
+import type { Category, Item, ItemKind, Repeat, Step } from '../data/types';
 import { addPlan, endSeries, planSteps, repeatLabel, type PlanStep } from '../logic/planner';
 import { formatDay } from '../i18n';
 import { addDays } from '../logic/dates';
@@ -30,7 +30,8 @@ export function gcalUrl(it: Item): string {
 type RepeatMode = 'none' | 'daily' | 'weekly' | 'every';
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 
-export function ItemSheet({ initial, date, onClose }: { initial?: Item; date: string; onClose: () => void }) {
+/** `step`: open with this sub-item in view, when it was the one pressed. */
+export function ItemSheet({ initial, date, step, onClose }: { initial?: Item; date: string; step?: number; onClose: () => void }) {
   const { state, update, t, today } = useStore();
   const lang = state.settings.lang;
   // editing a day's copy of a repeating to-do also edits the series
@@ -47,7 +48,9 @@ export function ItemSheet({ initial, date, onClose }: { initial?: Item; date: st
   const [day, setDay] = useState(initial?.date ?? date);
   const [time, setTime] = useState(initial?.time ?? '');
   const [category, setCategory] = useState<Category>(initial?.category ?? 'study');
-  const [steps, setSteps] = useState<string[]>(initial?.steps.map((s) => s.title) ?? []);
+  const [steps, setSteps] = useState<Step[]>(initial?.steps ?? []);
+  const stepRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { stepRef.current?.scrollIntoView({ block: 'center' }); }, []);
   const [showDday, setShowDday] = useState(initial?.showDday ?? false);
   const [err, setErr] = useState('');
 
@@ -58,7 +61,6 @@ export function ItemSheet({ initial, date, onClose }: { initial?: Item; date: st
     if (!title.trim()) return setErr(t('needTitle'));
     if (due && due < day && kind !== 'dday') return setErr(t('dueBeforeDay'));
     const base: Item = initial ?? { id: newId(), title: '', kind, category, date: day, steps: [], done: false, showDday: false, createdAt: Date.now() };
-    const oldSteps = initial?.steps ?? [];
     const item: Item = {
       ...base,
       title: title.trim(),
@@ -66,7 +68,7 @@ export function ItemSheet({ initial, date, onClose }: { initial?: Item; date: st
       category,
       date: day,
       time: time || undefined,
-      steps: steps.filter((s) => s.trim()).map((s, i) => ({ title: s.trim(), done: oldSteps[i]?.title === s.trim() ? oldSteps[i].done : false })),
+      steps: steps.filter((s) => s.title.trim()).map((s) => ({ ...s, title: s.title.trim() })),
       showDday: kind === 'dday' ? true : showDday,
       due: kind === 'dday' ? undefined : due || undefined,
     };
@@ -226,12 +228,12 @@ export function ItemSheet({ initial, date, onClose }: { initial?: Item; date: st
         <div className="col" style={{ gap: 6 }}>
           <span className="label">{t('steps')}</span>
           {steps.map((s, i) => (
-            <div key={i} className="row">
-              <input className="input" value={s} placeholder={t('stepPh')} onChange={(e) => setSteps((l) => l.map((x, j) => (j === i ? e.target.value : x)))} />
+            <div key={i} ref={i === step ? stepRef : undefined} className="row">
+              <input className="input" value={s.title} placeholder={t('stepPh')} style={i === step ? { borderColor: 'var(--gold)' } : undefined} onChange={(e) => setSteps((l) => l.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
               <button className="btn btn-white btn-icon" aria-label={t('delete')} onClick={() => setSteps((l) => l.filter((_, j) => j !== i))}><Icon name="close" size={18} /></button>
             </div>
           ))}
-          {steps.length < 6 && <button className="btn btn-outline" onClick={() => setSteps((l) => [...l, ''])}><Icon name="plus" size={16} /> {t('addStep')}</button>}
+          {steps.length < 6 && <button className="btn btn-outline" onClick={() => setSteps((l) => [...l, { title: '', done: false }])}><Icon name="plus" size={16} /> {t('addStep')}</button>}
         </div>
       )}
       {kind !== 'dday' && !due && (

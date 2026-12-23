@@ -70,6 +70,8 @@ export interface Habit {
   name: string;
   target: number;
   unit: string;
+  /** Set on something done just once: it only shows on this day (YYYY-MM-DD). */
+  day?: string;
 }
 
 export type WidgetType = 'schedule' | 'dday' | 'summary' | 'exercise' | 'meal' | 'water'
