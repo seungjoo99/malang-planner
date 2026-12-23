@@ -3,7 +3,7 @@ import { emptyState } from '../data/defaults';
 import type { AppState } from '../data/types';
 import { addWater, setSleepMinutes, setSleepTimes, sleepMinOn, sleepMinutes, sleepTimes, waterOn } from './health';
 import { setMetric } from './metrics';
-import { BOARD_W, drop, finishGame, newGame, START_W, tick } from './stack';
+import { BOARD_W, drop, newGame, START_W, tick } from './stack';
 
 const D = '2026-12-16';
 function base(): AppState {
@@ -67,15 +67,5 @@ describe('cake tower', () => {
     let g = { ...newGame(), layers: [{ x: 30, w: 20 }], cur: { x: 30, w: 20, dir: 1 as 1 | -1 } };
     for (let i = 0; i < 3; i++) g = drop({ ...g, cur: { ...g.cur, x: 30 } }).game as typeof g;
     expect(g.layers[3].w).toBe(24);
-  });
-  it('pays up to the daily cap and keeps the best score', () => {
-    let r = finishGame(base(), D, 13);
-    expect(r).toMatchObject({ coins: 6, best: true });
-    r = finishGame(r.state, D, 11);
-    expect(r).toMatchObject({ coins: 4, best: false });
-    r = finishGame(r.state, D, 30);
-    expect(r.coins).toBe(0);
-    expect(r.state.profile!.coins).toBe(10);
-    expect(r.state.game!.best).toBe(30);
   });
 });

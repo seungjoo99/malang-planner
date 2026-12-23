@@ -3,10 +3,6 @@
  * Whatever hangs over the layer below is cut off; missing it completely ends the game.
  * Pure functions only; drawing lives in screens/CakeGame.tsx.
  */
-import { REWARD } from '../data/catalog';
-import type { AppState } from '../data/types';
-import { dayLog } from './rewards';
-
 export const BOARD_W = 96;
 export const START_W = 44;
 /** Off by this many pixels or fewer still counts as a perfect drop. */
@@ -84,24 +80,3 @@ export function drop(g: StackGame): { game: StackGame; perfect: boolean; cut?: L
   };
 }
 
-/** Coins still to be had from the game today. */
-export function gameCoinsLeft(s: AppState, day: string): number {
-  return Math.max(0, REWARD.gameCoinsPerDay - (dayLog(s, day).gameCoins ?? 0));
-}
-
-/** Pay for a finished game (up to the daily cap) and keep the best score. */
-export function finishGame(s: AppState, day: string, score: number): { state: AppState; coins: number; best: boolean } {
-  if (!s.profile) return { state: s, coins: 0, best: false };
-  const best = score > (s.game?.best ?? 0);
-  const coins = Math.min(gameCoinsLeft(s, day), Math.floor(score / REWARD.gameLayersPerCoin));
-  const log = dayLog(s, day);
-  return {
-    state: {
-      ...s,
-      game: { best: Math.max(score, s.game?.best ?? 0) },
-      profile: { ...s.profile, coins: s.profile.coins + coins },
-      dayLogs: { ...s.dayLogs, [day]: { ...log, gameCoins: (log.gameCoins ?? 0) + coins, coinsEarned: log.coinsEarned + coins } },
-    },
-    coins, best,
-  };
-}

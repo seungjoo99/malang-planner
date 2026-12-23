@@ -1,12 +1,9 @@
-/** Game tab: cake tower, the break-time mini-game. Rules live in logic/stack.ts. */
+/** Cake tower: stack sliding cake layers. Rules live in logic/stack.ts. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { REWARD } from '../data/catalog';
 import { useStore } from '../data/store';
 import type { Season } from '../data/types';
-import { BOARD_W, drop, finishGame, gameCoinsLeft, newGame, tick, type Layer, type StackGame } from '../logic/stack';
-import { PixelChar } from '../scene/Pixel';
-import { CoinIcon, Icon } from '../components/ui';
+import { BOARD_W, drop, newGame, tick, type Layer, type StackGame } from '../logic/stack';
+import { GameShell, useGameEnd } from './GameShell';
 
 const H = 116;
 const LH = 8;
@@ -73,66 +70,29 @@ function draw(c: CanvasRenderingContext2D, g: StackGame, fx: Fx, season: Season)
   if (!g.over) drawCake(c, g.cur, yOf(g.layers.length) - 6, flavours[g.layers.length % flavours.length]);
 }
 
-export function GameScreen() {
-  const { t } = useStore();
-  return (
-    <div className="page-inner">
-      <div className="col" style={{ gap: 2, minHeight: 52 }}>
-        <h1 className="title" style={{ margin: 0, fontSize: 26 }}>{t('tabGame')}</h1>
-        <span className="muted" style={{ fontSize: 14 }}>{t('gameSub')}</span>
-      </div>
-      <CakeGameCard />
-    </div>
-  );
-}
-
-function CakeGameCard() {
-  const { state, t, today, season } = useStore();
-  const [open, setOpen] = useState(false);
+export function CakeIcon({ season }: { season: Season }) {
   const f = FLAVOURS[season];
   return (
-    <div className="card col" style={{ gap: 12 }}>
-      <div className="row" style={{ gap: 14 }}>
-        <svg width="64" height="64" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true" style={{ flex: 'none' }}>
-          {[0, 1, 2].map((i) => {
-            const x = 1 + i * 2, y = 11 - i * 4, w = 14 - i * 4;
-            return <g key={i}><rect x={x} y={y} width={w} height="5" fill={INK} /><rect x={x + 1} y={y + 1} width={w - 2} height="3" fill={f[i][0]} /><rect x={x + 1} y={y + 1} width={w - 2} height="1" fill={f[i][2]} /></g>;
-          })}
-          <rect x="7" y="1" width="2" height="2" fill="#e8485f" />
-        </svg>
-        <div className="col" style={{ gap: 2, flex: 1 }}>
-          <h3>{t('gameTitle')}</h3>
-          <span className="muted" style={{ fontSize: 14 }}>{t('gameHint')}</span>
-        </div>
-      </div>
-      <div className="between" style={{ fontSize: 13 }}>
-        <span className="muted">{t('gameBest', { n: state.game?.best ?? 0 })}</span>
-        <span className="muted">{t('gameCoinsToday', { n: REWARD.gameCoinsPerDay - gameCoinsLeft(state, today), max: REWARD.gameCoinsPerDay })}</span>
-      </div>
-      <button className="btn btn-gold" onClick={() => setOpen(true)}>{t('gamePlay')}</button>
-      {open && <CakeGame onClose={() => setOpen(false)} />}
-    </div>
+    <svg width="58" height="58" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      {[0, 1, 2].map((i) => {
+        const x = 1 + i * 2, y = 11 - i * 4, w = 14 - i * 4;
+        return <g key={i}><rect x={x} y={y} width={w} height="5" fill={INK} /><rect x={x + 1} y={y + 1} width={w - 2} height="3" fill={f[i][0]} /><rect x={x + 1} y={y + 1} width={w - 2} height="1" fill={f[i][2]} /></g>;
+      })}
+      <rect x="7" y="1" width="2" height="2" fill="#e8485f" />
+    </svg>
   );
 }
 
-function CakeGame({ onClose }: { onClose: () => void }) {
-  const { state, update, t, today, season } = useStore();
-  const p = state.profile!;
+export function CakeGame({ onClose }: { onClose: () => void }) {
+  const { t, season } = useStore();
+  const { result, finish, reset } = useGameEnd('cake');
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const board = useRef<HTMLButtonElement | null>(null);
   const game = useRef<StackGame>(newGame());
   const fx = useRef<Fx>({ debris: [], cam: 0, flash: 0 });
   const [hud, setHud] = useState({ score: 0, combo: 0, perfect: false });
-  const [result, setResult] = useState<{ coins: number; best: boolean } | null>(null);
-  const stateRef = useRef(state);
-  stateRef.current = state;
 
-  useEffect(() => {
-    board.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEffect(() => board.current?.focus({ preventScroll: true }), []);
 
   useEffect(() => {
     const c = canvas.current?.getContext('2d');
@@ -165,53 +125,27 @@ function CakeGame({ onClose }: { onClose: () => void }) {
     setHud({ score: r.game.score, combo: r.game.combo, perfect: r.perfect });
     if (r.game.over) {
       navigator.vibrate?.([40, 40, 40]);
-      const done = finishGame(stateRef.current, today, r.game.score);
-      update((s) => finishGame(s, today, r.game.score).state);
-      setResult({ coins: done.coins, best: done.best });
+      finish(r.game.score);
     }
-  }, [today, update]);
+  }, [finish]);
 
   const again = () => {
     game.current = newGame();
     fx.current = { debris: [], cam: 0, flash: 0 };
     setHud({ score: 0, combo: 0, perfect: false });
-    setResult(null);
+    reset();
     board.current?.focus({ preventScroll: true });
   };
 
-  const line = result ? t(result.best ? 'gameNewBest' : 'gameOver') : hud.combo >= 2 ? t('gameCombo', { n: hud.combo }) : hud.perfect ? t('gamePerfect') : hud.score === 0 ? t('gameHow') : t('gameGo');
+  const line = result ? t('gameOver') : hud.combo >= 2 ? t('gameCombo', { n: hud.combo }) : hud.perfect ? t('gamePerfect') : hud.score === 0 ? t('gameHow') : t('gameGo');
 
-  // no tap-outside-to-close here: a quick tap that lands off the board must not end the game
-  return createPortal(
-    <div className="overlay game-overlay">
-      <div className="sheet game-sheet" role="dialog" aria-modal="true" aria-label={t('gameTitle')}>
-        <div className="between">
-          <h2 style={{ fontSize: 20 }}>{t('gameTitle')}</h2>
-          <button className="btn btn-white btn-icon" aria-label={t('close')} onClick={onClose}><Icon name="close" size={18} stroke={2.6} /></button>
-        </div>
-        <div className="row" style={{ gap: 12 }}>
-          <PixelChar species={p.species} outfit={p.outfit} mood={result ? (result.best ? 'happy' : 'sleepy') : hud.perfect ? 'happy' : 'normal'} size={40} />
-          <span style={{ flex: 1, fontSize: 15, fontWeight: 700 }} aria-live="polite">{line}</span>
-          <span className="num" style={{ fontSize: 28, whiteSpace: 'nowrap' }}>{t('gameLayers', { n: hud.score })}</span>
-        </div>
-        <button ref={board} className="game-board" aria-label={t('gameDrop')} disabled={!!result}
-          onPointerDown={(e) => { if (e.button === 0) tap(); }}
-          onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); tap(); } }}>
-          <canvas ref={canvas} width={BOARD_W} height={H} />
-        </button>
-        {result ? (
-          <div className="col" style={{ gap: 10 }}>
-            <span className="row" style={{ justifyContent: 'center', gap: 6, fontSize: 15 }}>
-              {result.coins > 0 ? <><CoinIcon size={18} /> <b>{t('coinsPlus', { n: result.coins })}</b></> : gameCoinsLeft(state, today) === 0 ? t('gameCapped') : t('gameNoCoins', { n: REWARD.gameLayersPerCoin })}
-            </span>
-            <div className="row">
-              <button className="btn btn-white" onClick={onClose}>{t('gameStop')}</button>
-              <button className="btn btn-gold" style={{ flex: 1 }} onClick={again}>{t('gameAgain')}</button>
-            </div>
-          </div>
-        ) : <span className="muted" style={{ fontSize: 13, textAlign: 'center' }}>{t('gameTip')}</span>}
-      </div>
-    </div>,
-    document.body,
+  return (
+    <GameShell id="cake" line={line} mood={hud.perfect ? 'happy' : 'normal'} score={t('cakeScore', { n: hud.score })} tip={t('gameTip')} result={result} onAgain={again} onClose={onClose}>
+      <button ref={board} className="game-board" aria-label={t('gameDrop')} disabled={!!result}
+        onPointerDown={(e) => { if (e.button === 0) tap(); }}
+        onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); tap(); } }}>
+        <canvas ref={canvas} width={BOARD_W} height={H} />
+      </button>
+    </GameShell>
   );
 }

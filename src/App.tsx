@@ -9,7 +9,7 @@ import { HomeScreen } from './screens/Home';
 import { TodayScreen, type TodayView } from './screens/Today';
 import { CalendarScreen } from './screens/Calendar';
 import { ClosetScreen } from './screens/Closet';
-import { GameScreen } from './screens/CakeGame';
+import { GameScreen } from './screens/Games';
 import { RecordsScreen } from './screens/Records';
 import { SettingsSheet } from './screens/Settings';
 import type { TKey } from './i18n';
