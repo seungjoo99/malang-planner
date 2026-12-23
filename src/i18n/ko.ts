@@ -390,6 +390,8 @@ export const ko = {
   gameAgain: "한 판 더",
   sleepEnough: "노릇하게 푹 잤어요!",
   sleepRising: "목표까지 {n} · 반죽이 덜 부풀었어요",
+  sleepLeft: "목표까지 {n}",
+  sleepEnoughShort: "푹 잤어요!",
   sleepAskShort: "몇 시간 잤어요?",
   tabHome: "홈",
   tabToday: "할 일",

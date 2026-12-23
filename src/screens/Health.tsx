@@ -47,7 +47,7 @@ export function WaterWidget({ day, big = false }: { day?: string; big?: boolean 
       <div className="row" style={{ gap: big ? 18 : 10 }}>
         <Glass frac={goal ? n / goal : 0} width={big ? 84 : 44} />
         <div className="col" style={{ gap: 4, flex: 1, minWidth: 0 }}>
-          <span className="num" style={{ whiteSpace: 'nowrap' }}><span style={{ fontSize: big ? 38 : 24 }}>{n}</span><span style={{ fontSize: big ? 18 : 14 }}> / {goal}{t('cupsUnitShort')}</span></span>
+          <span className="num" style={{ whiteSpace: 'nowrap' }}><span style={{ fontSize: big ? 38 : 24 }}>{n}</span><span style={{ fontSize: big ? 18 : 14 }}> / {goal}{big || state.settings.lang === 'ko' ? t('cupsUnitShort') : ''}</span></span>
           <span className="muted" style={{ fontSize: big ? 14 : 12 }}>{liters(n)} / {liters(goal)}L</span>
           {big && <div className="row" style={{ gap: 3 }} aria-hidden="true">{Array.from({ length: goal }, (_, i) => <span key={i} style={{ flex: 1, height: 10, border: '2px solid var(--ink)', background: i < n ? '#6db9ec' : 'var(--line2)' }} />)}</div>}
         </div>
@@ -123,7 +123,7 @@ export function SleepWidget({ day, big = false }: { day?: string; big?: boolean 
         <div className="col" style={{ gap: 4, flex: 1, minWidth: 0 }}>
           <span className="num" style={{ whiteSpace: 'nowrap', fontSize: big ? 38 : 22 }}>{min ? hm(min) : '-:--'}</span>
           <span className="muted" style={{ fontSize: big ? 14 : 13 }}>
-            {!min ? t(big ? 'sleepAsk' : 'sleepAskShort') : min >= goal * 60 ? t('sleepEnough') : t('sleepRising', { n: hm(goal * 60 - min) })}
+            {!min ? t(big ? 'sleepAsk' : 'sleepAskShort') : min >= goal * 60 ? t(big ? 'sleepEnough' : 'sleepEnoughShort') : t(big ? 'sleepRising' : 'sleepLeft', { n: hm(goal * 60 - min) })}
           </span>
         </div>
       </div>

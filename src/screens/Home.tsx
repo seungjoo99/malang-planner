@@ -241,12 +241,12 @@ function WidgetShell(p: {
   const { wasLong, ...handlers } = lp;
   return (
     <div
-      className={`widget card${WIDE.includes(p.type) ? ' wide' : ''}`}
+      className={`widget card w-${p.type}${WIDE.includes(p.type) ? ' wide' : ''}`}
       {...handlers}
       onClickCapture={(e) => { if (wasLong()) { e.stopPropagation(); e.preventDefault(); } }}
       style={{ padding: '12px 14px' }}
     >
-      <div style={{ pointerEvents: p.editing ? 'none' : undefined }}>{p.children}</div>
+      <div className="widget-body" style={{ pointerEvents: p.editing ? 'none' : undefined }}>{p.children}</div>
       {p.editing && (
         <div className="row" style={{ marginTop: 10, gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           {p.onEditHabits && <button className="btn btn-gold" style={{ height: 30, fontSize: 13, padding: '0 10px', borderRadius: 10 }} onClick={p.onEditHabits}>{p.editLabel ?? t('editHabits')}</button>}
@@ -324,13 +324,12 @@ function SummaryWidget({ onOpen }: { onOpen: () => void }) {
   const pr = progress(state, today);
   const nextChest = REWARD.chests.find((c) => pr.pct < c.at);
   const need = nextChest && pr.total ? Math.max(1, Math.ceil((nextChest.at / 100) * pr.total) - pr.done) : 0;
+  const cheer = pr.total === 0 ? t('cheerEmptyHome') : nextChest ? t('cheerLeft', { n: need }) : t('cheerAll');
   return (
     <button onClick={onOpen} style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 8, width: '100%', cursor: 'pointer' }}>
-      <div className="between"><h3>{t('summary')}</h3><span className="title" style={{ fontSize: 15 }}>{t('summaryLine', { done: pr.done, total: pr.total })}</span></div>
-      <div className="bar"><div style={{ width: `${pr.pct}%`, background: 'var(--gold)' }} /></div>
-      <span className="muted" style={{ fontSize: 13 }}>
-        {pr.total === 0 ? t('cheerEmptyHome') : nextChest ? t('cheerLeft', { n: need }) : t('cheerAll')}
-      </span>
+      <div className="between"><h3>{t('summary')}</h3><span className="muted sum-side">{cheer}</span><span className="title" style={{ fontSize: 15 }}>{t('summaryLine', { done: pr.done, total: pr.total })}</span></div>
+      <div className="bar" style={{ background: '#EAD9C2' }}><div style={{ width: `${pr.pct}%`, background: 'var(--gold)' }} /></div>
+      <span className="muted sum-below">{cheer}</span>
       <span className="sr-only">{todayTasks(state, today).length}</span>
     </button>
   );
@@ -363,10 +362,10 @@ export function HabitWidget({ type }: { type: HabitType }) {
     if (coins > 0) fx.coinPop(t('coinsPlus', { n: coins }), e.clientX, e.clientY - 10);
   };
   return (
-    <div className="col">
-      <h3 style={{ display: 'flex', alignItems: 'center', gap: 4 }}>{type === 'exercise' ? t('exercise') : t('meal')}<SetBtn k={type} /></h3>
+    <div className="col" style={{ height: '100%' }}>
+      <h3 style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}><span aria-hidden="true">{type === 'exercise' ? '💪' : '🍚'}</span>{type === 'exercise' ? t('exercise') : t('meal')}<SetBtn k={type} /></h3>
       {type === 'meal' ? (
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(habits.length || 1, 3)}, minmax(0,1fr))`, gap: 6 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(habits.length || 1, 3)}, minmax(0,1fr))`, gap: 6, flex: 1 }}>
           {habits.map((h) => {
             const on = (logs[h.id] ?? 0) >= h.target;
             return (

@@ -125,11 +125,20 @@ html[data-lang='en'] .title { font-weight: 600; }
 /* widgets */
 .widgets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .widget { position: relative; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.widget { display: flex; flex-direction: column; }
+.widget-body { flex: 1; min-height: 0; }
+/* cards side by side line their buttons up along the bottom */
+.widget-body > .col { height: 100%; }
+:is(.w-sleep, .w-water) .widget-body > .col > :last-child { margin-top: auto; }
 .widget.wide { grid-column: 1 / -1; }
+/* the cheer line sits beside the title where there is room, under the bar on phones */
+.sum-side, .sum-below { font-size: 13px; }
+.sum-side { display: none; flex: 1; text-align: right; }
+@media (min-width: 640px) { .sum-side { display: inline; } .sum-below { display: none; } }
 .widgets.editing .widget { animation: wiggle .3s ease-in-out infinite alternate; outline: 2px dashed var(--gold); outline-offset: -2px; }
 .widgets.editing .widget:nth-child(2n) { animation-delay: -.15s; }
 @keyframes wiggle { from { transform: rotate(-.7deg); } to { transform: rotate(.7deg); } }
-@media (min-width: 640px) and (max-width: 1023px) { .widgets { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 640px) and (max-width: 1023px) { .widgets { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* orders */
 .order { position: relative; display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 18px; box-shadow: 0 3px 0 var(--line); padding: 10px 12px 10px 16px; min-height: 62px; }

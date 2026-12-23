@@ -168,6 +168,8 @@ export interface AppState {
   water: Record<string, number>;
   dayLogs: Record<string, DayLog>;
   widgets: WidgetCfg[];
+  /** Which default home layout this save has been given; see `upgradeHome`. */
+  homeV?: number;
   /** day -> metric key -> value (sleep, caffeine, mood, questions, papers, med:<i>, c:<counter id>) */
   metrics?: Record<string, Record<string, number>>;
   /** day the person woke up -> bed and wake times (HH:MM); the hours themselves are the `sleep` metric */
