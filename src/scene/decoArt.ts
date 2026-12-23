@@ -179,7 +179,7 @@ export const DECO_ART: Record<DecoId, { x: number; y: number; rows: string[] }> 
     '........kkkkkkkkk........',
     '.........................',
   ] },
-  'd-teddy': { x: 74, y: 57, rows: [
+  'd-teddy': { x: 73, y: 57, rows: [
     '...kkk...........kkk...',
     '..ktttk.........ktTTk..',
     '.ktttttk.......kttTTTk.',
