@@ -73,12 +73,13 @@ export function Onboarding() {
 
         {effectiveStep === 0 && (
           <div className="card col" style={{ gap: 12, marginTop: 'auto', background: 'rgba(255,247,234,.97)' }}>
-            <button className="btn btn-white" style={{ height: 54, border: '2px solid #E6D6C0', boxShadow: 'none' }} onClick={signIn} disabled={!auth.cloud}>
+            <button className="btn btn-white" style={{ height: 60, fontSize: 19 }} onClick={signIn} disabled={!auth.cloud}>
               <GoogleG /> {t('obGoogle')}
             </button>
             {!auth.cloud && <p className="muted" style={{ margin: 0, fontSize: 13, textAlign: 'center' }}>{t('obGoogleSoon')}</p>}
             {auth.error && <p style={{ margin: 0, fontSize: 13, color: '#B23A26', textAlign: 'center' }}>{auth.error}</p>}
-            <button className="btn btn-gold" style={{ height: 54 }} onClick={() => { startGuest(); setStep(1); }}>{t('obLocal')}</button>
+            {auth.cloud && <p style={{ margin: 0, fontSize: 14, textAlign: 'center' }}>{t('obGoogleNote')}</p>}
+            <button className={auth.cloud ? 'btn-link' : 'btn btn-gold'} onClick={() => { startGuest(); setStep(1); }}>{t('obLocal')}</button>
             <p className="muted" style={{ margin: 0, fontSize: 13, textAlign: 'center' }}>{t('obLocalNote')}</p>
           </div>
         )}
