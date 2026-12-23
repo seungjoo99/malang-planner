@@ -3,7 +3,7 @@
  * All functions are pure: they take a state and return a new one.
  */
 import { DEX_STARS, LEVEL_STARS, MAX_LEVEL, REWARD } from '../data/catalog';
-import type { AppState, DayLog, Item } from '../data/types';
+import type { AppState, DayLog, Habit, Item } from '../data/types';
 import { addDays } from './dates';
 import { isLight, isOff } from './planner';
 
@@ -166,6 +166,23 @@ export function setHabit(s: AppState, habitId: string, value: number, day: strin
     next = addWallet(next, delta, 0, day);
   }
   return { state: next, coins: delta };
+}
+
+/** Record an exercise that isn't on the daily list: it shows on that day only, already done.
+ *  Only the first one of a day gives coins, so adding more isn't a way to collect them. */
+export function addDayHabit(s: AppState, habit: Habit, day: string): { state: AppState; coins: number } {
+  const paid = dayLog(s, day).coinsByTask;
+  const next: AppState = { ...s, habits: [...s.habits, { ...habit, day }] };
+  if (s.habits.some((h) => h.day === day && paid[`habit:${h.id}`])) {
+    return { state: { ...next, habitLogs: { ...s.habitLogs, [day]: { ...(s.habitLogs[day] ?? {}), [habit.id]: habit.target } } }, coins: 0 };
+  }
+  return setHabit(next, habit.id, habit.target, day);
+}
+
+/** Take a one-day record back, along with the coins it gave. */
+export function removeDayHabit(s: AppState, habitId: string, day: string): AppState {
+  const next = setHabit(s, habitId, 0, day).state;
+  return { ...next, habits: next.habits.filter((h) => h.id !== habitId) };
 }
 
 /** Close the shop for the day: streak goes up if yesterday was also closed. */

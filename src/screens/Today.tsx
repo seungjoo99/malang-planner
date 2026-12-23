@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CATEGORY_COLOR, REWARD } from '../data/catalog';
 import { useStore } from '../data/store';
-import type { Item } from '../data/types';
+import type { HabitType, Item } from '../data/types';
 import { formatDay } from '../i18n';
 import { activeChests, closeDay, completeTask, dayLog, isCarriedOver, liveStreak, openChest, progress, readyChests, setDayOff, taskCoins, todayTasks, toggleStep, undoTask } from '../logic/rewards';
 import { deadlineOf, isLight, isOff, periodOn, repeatLabel, sideMenus } from '../logic/planner';
 import { ddayLabel } from '../logic/dates';
-import { HabitWidget } from './Home';
+import { HabitEditor, HabitWidget } from './Home';
 import { FocusOven } from './Focus';
 import { moodFor } from '../logic/reminders';
 import { Character } from '../scene/Art';
@@ -33,9 +33,12 @@ export function TodayScreen({ view, setView }: { view: TodayView; setView: (v: T
   const pr = progress(state, today);
   const ready = readyChests(state, today);
   const log = dayLog(state, today);
-  const [sheet, setSheet] = useState<{ item?: Item } | null>(null);
+  const [sheet, setSheet] = useState<{ item?: Item; step?: number } | null>(null);
+  const [habitEdit, setHabitEdit] = useState<HabitType | null>(null);
   const [making, setMaking] = useState<{ coins: number; key: number } | null>(null);
   const [quick, setQuick] = useState<{ coins: number; stars: number; key: number; v: number } | null>(null);
+  const hidden = state.widgetSettings?.routineHide ?? [];
+  const routines = (['routine', 'exercise', 'meal'] as HabitType[]).filter((k) => (k === 'routine' ? state.habits.some((h) => h.type === k) : !hidden.includes(k)));
   const off = isOff(state, today);
   const light = isLight(state, today);
   const period = periodOn(state, today);
@@ -162,15 +165,15 @@ export function TodayScreen({ view, setView }: { view: TodayView; setView: (v: T
                 )}
               </div>
               {expanded && (
-                <div className="card col" style={{ margin: '-6px 10px 0', borderRadius: '0 0 16px 16px', padding: '14px 14px 10px', gap: 4 }}>
+                <StepsPanel onLong={(step) => setSheet({ item: it, step })}>
                   {it.steps.map((s, j) => (
-                    <label key={j} className="row" style={{ minHeight: 40 }}>
+                    <label key={j} data-step={j} className="row" style={{ minHeight: 40 }}>
                       <input type="checkbox" checked={s.done} disabled={it.done} onChange={() => (!s.done && it.steps.every((x, k) => k === j || x.done) ? complete(it) : update((st) => toggleStep(st, it.id, j)))} style={{ width: 22, height: 22, accentColor: '#5DBB9B' }} />
                       <span style={{ textDecoration: s.done ? 'line-through' : 'none' }}>{s.title}</span>
                     </label>
                   ))}
                   <button className="btn-link" style={{ alignSelf: 'flex-end' }} onClick={() => setSheet({ item: it })}>{t('edit')}</button>
-                </div>
+                </StepsPanel>
               )}
             </div>
           );
@@ -178,10 +181,15 @@ export function TodayScreen({ view, setView }: { view: TodayView; setView: (v: T
       </div>
 
       <div className="card col" style={{ gap: 12, borderRadius: 24 }}>
-        <h3>{t('routineTitle')}</h3>
+        <div className="between">
+          <h3>{t('routineTitle')}</h3>
+          <button className="btn btn-outline" style={{ height: 40, fontSize: 14 }} onClick={() => setHabitEdit('routine')}>{t('edit')}</button>
+        </div>
         <span className="muted" style={{ fontSize: 13, marginTop: -6 }}>{t('routineHint')}</span>
-        <HabitWidget type="exercise" />
-        <HabitWidget type="meal" />
+        <PressArea className="col" style={{ gap: 12 }} onLong={() => setHabitEdit('routine')}>
+          {routines.map((k) => <HabitWidget key={k} type={k} />)}
+          {routines.length === 0 && <span className="muted" style={{ fontSize: 14 }}>{t('rtEmpty')}</span>}
+        </PressArea>
       </div>
 
       <Showcase done={pr.done} waiting={pr.total - pr.done} />
@@ -194,7 +202,8 @@ export function TodayScreen({ view, setView }: { view: TodayView; setView: (v: T
 
       </>}
 
-      {sheet && <ItemSheet initial={sheet.item} date={today} onClose={() => setSheet(null)} />}
+      {sheet && <ItemSheet initial={sheet.item} step={sheet.step} date={today} onClose={() => setSheet(null)} />}
+      {habitEdit && <HabitEditor key={habitEdit} type={habitEdit} onSwitch={setHabitEdit} onClose={() => setHabitEdit(null)} />}
       {quick && <QuickShow key={quick.key} coins={quick.coins} stars={quick.stars} v={quick.v} onDone={() => setQuick(null)} />}
       {making && <MakeOverlay key={making.key} coins={making.coins} season={season} onDone={() => setMaking(null)} />}
       {settle && (
@@ -310,5 +319,34 @@ function PressButton({ onTap, onLong, children }: { onTap: () => void; onLong: (
     <button {...lp} onClick={() => { if (!lp.wasLong()) onTap(); }} style={{ all: 'unset', flex: 1, display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, cursor: 'pointer', WebkitTouchCallout: 'none', userSelect: 'none' }}>
       {children}
     </button>
+  );
+}
+
+/** A block with its own buttons inside: a long press anywhere on it edits, and the click that follows is dropped. */
+function PressArea({ onLong, className, style, onPointerDownCapture, children }: {
+  onLong: () => void; className?: string; style?: React.CSSProperties; onPointerDownCapture?: (e: React.PointerEvent) => void; children: React.ReactNode;
+}) {
+  const { wasLong, ...handlers } = useLongPress(onLong);
+  return (
+    <div {...handlers} className={className} onPointerDownCapture={onPointerDownCapture}
+      onClickCapture={(e) => { if (wasLong()) { e.stopPropagation(); e.preventDefault(); } }}
+      style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none', ...style }}>
+      {children}
+    </div>
+  );
+}
+
+/** The sub-items under an opened order. A long press edits the order, with the pressed sub-item in view. */
+function StepsPanel({ onLong, children }: { onLong: (step?: number) => void; children: React.ReactNode }) {
+  const at = useRef<number | undefined>(undefined);
+  return (
+    <PressArea className="card col" style={{ margin: '-6px 10px 0', borderRadius: '0 0 16px 16px', padding: '14px 14px 10px', gap: 4 }}
+      onPointerDownCapture={(e) => {
+        const row = (e.target as Element).closest<HTMLElement>('[data-step]');
+        at.current = row ? Number(row.dataset.step) : undefined;
+      }}
+      onLong={() => onLong(at.current)}>
+      {children}
+    </PressArea>
   );
 }

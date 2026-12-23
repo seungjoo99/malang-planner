@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyState } from '../data/defaults';
 import type { AppState, Item } from '../data/types';
 import { logicalDay, addDays, ddayLabel } from './dates';
-import { closeDay, completeTask, levelOf, openChest, progress, readyChests, setHabit, todayTasks, undoTask } from './rewards';
+import { addDayHabit, closeDay, completeTask, levelOf, openChest, progress, readyChests, removeDayHabit, setHabit, todayTasks, undoTask } from './rewards';
 
 const D = '2026-12-20';
 function item(id: string, extra: Partial<Item> = {}): Item {
@@ -115,5 +115,28 @@ describe('sub-lists', () => {
     const mk = (id: string, steps: { title: string; done: boolean }[]) => ({ id, title: id, kind: 'task' as const, category: 'study' as const, date: day, steps, done: false, showDday: false, createdAt: 0 });
     const s = { ...emptyState('ko'), items: [mk('a', [{ title: '1', done: true }, { title: '2', done: false }, { title: '3', done: false }]), mk('b', [])] };
     expect(progress(s, day)).toMatchObject({ done: 1, total: 4 });
+  });
+});
+
+describe('one-day exercises', () => {
+  const day = '2026-12-20';
+  const mk = (id: string) => ({ id, type: 'exercise' as const, name: id, target: 40, unit: '분' });
+  const base = (): AppState => ({ ...emptyState('ko'), profile: { name: 'a', shopName: 'b', species: 'cat', outfit: 'apron', stars: 0, coins: 10, streak: 0, lastClosedDate: null, createdAt: 0 } });
+
+  it('are recorded as done on their day, with coins for the first one only', () => {
+    const a = addDayHabit(base(), mk('swim'), day);
+    expect(a.coins).toBe(5);
+    expect(a.state.habits.at(-1)).toMatchObject({ id: 'swim', day });
+    expect(a.state.habitLogs[day].swim).toBe(40);
+    const b = addDayHabit(a.state, mk('yoga'), day);
+    expect(b.coins).toBe(0);
+    expect(b.state.habitLogs[day]).toEqual({ swim: 40, yoga: 40 });
+    expect(b.state.profile!.coins).toBe(15);
+  });
+
+  it('take their coins back when removed', () => {
+    const s = removeDayHabit(addDayHabit(base(), mk('swim'), day).state, 'swim', day);
+    expect(s.habits.some((h) => h.id === 'swim')).toBe(false);
+    expect(s.profile!.coins).toBe(10);
   });
 });

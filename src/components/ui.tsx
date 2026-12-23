@@ -9,7 +9,8 @@ export function Sheet({ title, onClose, children, labelledBy }: { title?: string
   }, [onClose]);
   // rendered on <body> so it sits above the screen track, the minimap and the gear button
   return createPortal(
-    <div className="overlay" onClick={onClose}>
+    // React events pass through portals: keep presses in here from reaching a long-press card that opened the sheet
+    <div className="overlay" onClick={onClose} onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} aria-labelledby={labelledBy} onClick={(e) => e.stopPropagation()}>
         <div className="grab" />
         {title && <h2>{title}</h2>}
@@ -18,6 +19,19 @@ export function Sheet({ title, onClose, children, labelledBy }: { title?: string
     </div>,
     document.body,
   );
+}
+
+/** After a long press opens something, lifting the finger must not also tap what is now under it. */
+function dropNextClick() {
+  const drop = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
+  const lifted = () => {
+    window.removeEventListener('pointerup', lifted, true);
+    window.removeEventListener('pointercancel', lifted, true);
+    window.setTimeout(() => window.removeEventListener('click', drop, true), 350);
+  };
+  window.addEventListener('click', drop, true);
+  window.addEventListener('pointerup', lifted, true);
+  window.addEventListener('pointercancel', lifted, true);
 }
 
 /** Press-and-hold. Cancels if the finger moves (so swiping between screens still works). */
@@ -36,6 +50,7 @@ export function useLongPress(onLong: () => void, ms = 500) {
       timer.current = window.setTimeout(() => {
         fired.current = true;
         navigator.vibrate?.(15);
+        dropNextClick();
         onLong();
       }, ms);
     },
