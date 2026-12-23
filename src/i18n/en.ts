@@ -379,6 +379,8 @@ export const en: Dict = {
   gameAgain: "Play again",
   sleepEnough: "Golden and well rested!",
   sleepRising: "{n} to go · still rising",
+  sleepLeft: "{n} to go",
+  sleepEnoughShort: "Well rested!",
   sleepAskShort: "How long?",
   tabHome: "Home",
   tabToday: "To-do",

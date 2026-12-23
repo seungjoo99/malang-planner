@@ -24,13 +24,13 @@ export function defaultHabits(lang: Lang): Habit[] {
 }
 
 export const DEFAULT_WIDGETS: WidgetCfg[] = [
-  { type: 'schedule', visible: true },
-  { type: 'dday', visible: false },
   { type: 'summary', visible: true },
-  { type: 'exercise', visible: true },
+  { type: 'schedule', visible: true },
+  { type: 'sleep', visible: true },
+  { type: 'water', visible: true },
   { type: 'meal', visible: true },
-  { type: 'water', visible: false },
-  { type: 'sleep', visible: false },
+  { type: 'exercise', visible: true },
+  { type: 'dday', visible: false },
   { type: 'caffeine', visible: false },
   { type: 'focus', visible: false },
   { type: 'mood', visible: false },
@@ -42,6 +42,30 @@ export const DEFAULT_WIDGETS: WidgetCfg[] = [
   { type: 'note', visible: false },
   { type: 'spend', visible: false },
 ];
+
+export const HOME_V = 2;
+
+/**
+ * Sleep and water used to start hidden. Saves from before that changed get them on the home screen once:
+ * an untouched home takes the new default order, an arranged one keeps its order and gains the missing cards.
+ */
+export function upgradeHome(widgets: WidgetCfg[]): WidgetCfg[] {
+  const visible = widgets.filter((w) => w.visible);
+  const hidden = widgets.filter((w) => !w.visible);
+  if (visible.map((w) => w.type).join() === 'schedule,summary,exercise,meal') {
+    const isDefault = (w: WidgetCfg) => DEFAULT_WIDGETS.some((d) => d.visible && d.type === w.type);
+    return [...DEFAULT_WIDGETS.filter((w) => w.visible), ...hidden.filter((w) => !isDefault(w))];
+  }
+  const add = (['sleep', 'water'] as const).filter((type) => !visible.some((w) => w.type === type));
+  const habits = visible.findIndex((w) => w.type === 'exercise' || w.type === 'meal');
+  const at = habits < 0 ? visible.length : habits;
+  return [
+    ...visible.slice(0, at),
+    ...add.map((type) => ({ type, visible: true })),
+    ...visible.slice(at),
+    ...hidden.filter((w) => !add.some((type) => type === w.type)),
+  ];
+}
 
 export function deviceLang(): Lang {
   return typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('ko') ? 'ko' : 'en';
@@ -57,6 +81,7 @@ export function emptyState(lang: Lang = deviceLang()): AppState {
     water: {},
     dayLogs: {},
     widgets: DEFAULT_WIDGETS,
+    homeV: HOME_V,
     dex: {},
     settings: { lang, seasonAuto: true, season: seasonOf(), motion: true },
     updatedAt: Date.now(),
@@ -68,7 +93,8 @@ export function normalize(raw: unknown): AppState {
   const base = emptyState();
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<AppState>;
-  const widgets = Array.isArray(r.widgets) ? r.widgets : base.widgets;
+  const saved = Array.isArray(r.widgets) ? r.widgets : base.widgets;
+  const widgets = (r.homeV ?? 1) < HOME_V ? upgradeHome(saved) : [...saved];
   for (const w of DEFAULT_WIDGETS) if (!widgets.some((x) => x.type === w.type)) widgets.push({ ...w, visible: false });
   return {
     ...base,
@@ -80,6 +106,7 @@ export function normalize(raw: unknown): AppState {
     water: r.water ?? {},
     dayLogs: r.dayLogs ?? {},
     widgets,
+    homeV: Math.max(r.homeV ?? 1, HOME_V),
     dex: r.dex ?? {},
     settings: { ...base.settings, ...(r.settings ?? {}) },
   };
