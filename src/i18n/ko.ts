@@ -25,6 +25,7 @@ export const ko = {
   obTitleLogin: '내 디저트 가게에 어서 와요',
   obLoginBubble: '로그인하면 폰, 아이패드, PC 어디서 열어도 내 가게가 그대로 있어요.',
   obGoogle: 'Google로 계속하기',
+  obGoogleNote: '할 일, 코인, 장식이 폰과 컴퓨터에서 그대로 이어져요.',
   obLocal: '로그인 없이 이 기기에서 시작',
   obLocalNote: '로그인 없이 시작하면 이 기기에만 저장돼요. 나중에 설정에서 로그인하면 옮겨져요.',
   obGoogleSoon: 'Google 로그인은 곧 연결돼요. 지금은 이 기기에 저장해요.',

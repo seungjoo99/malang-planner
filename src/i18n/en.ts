@@ -21,6 +21,7 @@ export const en: Dict = {
   obTitleLogin: 'Welcome to your dessert shop',
   obLoginBubble: 'Sign in and your shop follows you on phone, iPad and PC.',
   obGoogle: 'Continue with Google',
+  obGoogleNote: "Your to-dos, coins and decorations stay the same on phone and computer.",
   obLocal: 'Start on this device without signing in',
   obLocalNote: 'Without signing in, data stays on this device. Sign in later in Settings to move it.',
   obGoogleSoon: 'Google sign-in is coming soon. For now, data stays on this device.',

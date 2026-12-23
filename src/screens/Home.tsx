@@ -10,7 +10,6 @@ import { needsTriage, openDeadlines } from '../logic/planner';
 import { TriageSheet } from '../components/Triage';
 import { SetBtn, WidgetSetCtx, BudgetEditor, SpendWidget, CaffeineWidget, CounterEditor, CounterWidget, FocusWidget, GOAL_WIDGETS, GoalEditor, MedsEditor, MedsWidget, MoodWidget, NoteWidget, PapersWidget, QuestionsWidget, RotationWidget, StreakWidget, WidgetLibrary } from './Widgets';
 import { SleepWidget, WaterWidget } from './Health';
-import { SHOP } from '../data/catalog';
 import { PixelShop } from '../scene/Pixel';
 import { CoinIcon, Icon, Sheet, StarIcon, useFx, useLongPress, useWidth } from '../components/ui';
 import { formatDay } from '../i18n';
@@ -83,12 +82,7 @@ export function ShopStage({ compact = false }: { compact?: boolean }) {
           onClick={() => { setHop(true); window.setTimeout(() => setHop(false), 450); setIdx((i) => i + 1); }}
           style={{ position: 'relative', transform: hop ? 'translateY(-6px)' : 'none', transition: 'transform .2s', cursor: 'pointer' }}
         >
-          <div className="px-frame"><PixelShop species={p.species} outfit={p.outfit} mood={moodFor(state, today, now)} season={season} size={size} /></div>
-          {(p.deco?.length ?? 0) > 0 && (
-            <div className="deco-row" aria-hidden="true">
-              {p.deco!.map((id) => <span key={id}>{SHOP.find((x) => x.id === id)?.icon}</span>)}
-            </div>
-          )}
+          <div className="px-frame"><PixelShop species={p.species} outfit={p.outfit} mood={moodFor(state, today, now)} season={season} size={size} deco={p.deco} /></div>
         </div>
       )}
     </div>
