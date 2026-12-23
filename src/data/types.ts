@@ -62,7 +62,8 @@ export interface Item {
 
 export type GameId = 'fish' | 'cake' | 'pairs' | 'pop';
 
-export type HabitType = 'exercise' | 'meal';
+/** 'routine' is anything else the person does daily; it shows in the routine card on the to-do tab. */
+export type HabitType = 'exercise' | 'meal' | 'routine';
 
 export interface Habit {
   id: string;
@@ -94,6 +95,8 @@ export interface CounterCfg {
 export interface WidgetSettings {
   /** Goal per widget (sleep hours, caffeine limit, questions, papers per week, focus minutes). */
   goals?: Partial<Record<WidgetType, number>>;
+  /** Groups taken out of the routine card. Their home widgets stay. */
+  routineHide?: HabitType[];
   meds?: string[];
   counters?: CounterCfg[];
   /** Reading list for the papers widget. */

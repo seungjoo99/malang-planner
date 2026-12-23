@@ -364,7 +364,7 @@ export function HabitWidget({ type }: { type: HabitType }) {
   };
   return (
     <div className="col" style={{ height: '100%' }}>
-      <h3 style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}><span aria-hidden="true">{type === 'exercise' ? '💪' : '🍚'}</span>{type === 'exercise' ? t('exercise') : t('meal')}<SetBtn k={type} /></h3>
+      {type !== 'routine' && <h3 style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}><span aria-hidden="true">{type === 'exercise' ? '💪' : '🍚'}</span>{t(type)}<SetBtn k={type} /></h3>}
       {type === 'meal' ? (
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(habits.length || 1, 3)}, minmax(0,1fr))`, gap: 6, flex: 1 }}>
           {habits.map((h) => {
@@ -386,7 +386,7 @@ export function HabitWidget({ type }: { type: HabitType }) {
                 <Ring value={v} target={h.target} color={v >= h.target ? '#5DBB9B' : '#E8604C'} />
                 <span style={{ fontSize: 14, lineHeight: 1.25 }}>
                   {h.name}<br />
-                  <b className="title" style={{ fontWeight: 400 }}>{v >= h.target ? '✓ ' : ''}{h.day ? v : `${v} / ${h.target}`}{h.unit ? ` ${h.unit}` : ''}</b>
+                  <b className="title" style={{ fontWeight: 400 }}>{v >= h.target ? '✓ ' : ''}{type === 'routine' && h.target === 1 && !h.unit ? (v >= 1 ? t('rtDone') : t('rtTodo')) : h.day ? v : `${v} / ${h.target}`}{h.unit ? ` ${h.unit}` : ''}</b>
                 </span>
               </button>
               {h.day ? (
@@ -469,34 +469,64 @@ const EXERCISES = [
   { ko: '팔굽혀펴기', en: 'Push-ups', n: 20, reps: true },
 ];
 
-export function HabitEditor({ type, onClose }: { type: HabitType; onClose: () => void }) {
+const ROUTINES = [
+  { ko: '영양제', en: 'Vitamins' },
+  { ko: '독서', en: 'Reading' },
+  { ko: '영어 공부', en: 'Language study' },
+  { ko: '일기', en: 'Journal' },
+  { ko: '청소', en: 'Cleaning' },
+  { ko: '스킨케어', en: 'Skincare' },
+];
+
+/** For 'routine' it also picks what the routine card shows; `onSwitch` goes on to another group's items. */
+export function HabitEditor({ type, onClose, onSwitch }: { type: HabitType; onClose: () => void; onSwitch?: (type: HabitType) => void }) {
   const { state, update, t, today } = useStore();
+  const ko = state.settings.lang === 'ko';
+  const [hide, setHide] = useState<HabitType[]>(state.widgetSettings?.routineHide ?? []);
   const [list, setList] = useState<Habit[]>(state.habits.filter((h) => h.type === type && !h.day));
-  const save = () => {
+  const store = () => {
     const keep = new Set(list.map((h) => h.id));
     update((s0) => {
       let s1 = s0;
       for (const h of s0.habits.filter((x) => x.type === type && !x.day && !keep.has(x.id))) s1 = setHabit(s1, h.id, 0, today).state;
       return s1;
     });
-    update((s) => ({ ...s, habits: [...s.habits.filter((h) => h.type !== type || h.day), ...list.filter((h) => h.name.trim()).map((h) => ({ ...h, target: Math.max(1, Number(h.target) || 1) }))] }));
-    onClose();
+    update((s) => ({ ...s, habits: [...s.habits.filter((h) => h.type !== type || h.day), ...list.filter((h) => h.name.trim()).map((h) => ({ ...h, target: Math.max(1, Number(h.target) || 1) }))], ...(type === 'routine' ? { widgetSettings: { ...s.widgetSettings, routineHide: hide } } : {}) }));
   };
+  const save = () => { store(); onClose(); };
+  const add = (name = '') => setList((l) => [...l, { id: newId(), type, name, target: 1, unit: type === 'exercise' ? (ko ? '회' : 'reps') : '' }]);
   const set = (i: number, patch: Partial<Habit>) => setList((l) => l.map((h, j) => (j === i ? { ...h, ...patch } : h)));
   return (
-    <Sheet title={`${type === 'exercise' ? t('exercise') : t('meal')} · ${t('editHabits')}`} onClose={onClose}>
+    <Sheet title={`${type === 'routine' ? t('routineTitle') : t(type)} · ${t('editHabits')}`} onClose={onClose}>
+      {type === 'routine' && <>
+        {(['exercise', 'meal'] as const).map((k) => (
+          <div key={k} className="between" style={{ minHeight: 44 }}>
+            <label className="row" style={{ flex: 1, minHeight: 44 }}>
+              <input type="checkbox" checked={!hide.includes(k)} onChange={(e) => setHide((l) => (e.target.checked ? l.filter((x) => x !== k) : [...l, k]))} style={{ width: 22, height: 22, accentColor: '#5DBB9B' }} />
+              <span>{t(k)}</span>
+            </label>
+            {onSwitch && <button className="btn btn-outline" style={{ height: 40, fontSize: 14 }} onClick={() => { store(); onSwitch(k); }}>{t('editHabits')}</button>}
+          </div>
+        ))}
+        <span className="label">{t('rtMine')}</span>
+        <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+          {ROUTINES.map((r) => (ko ? r.ko : r.en)).filter((n) => !list.some((h) => h.name === n)).map((n) => (
+            <button key={n} className="btn btn-outline" style={{ height: 40, fontSize: 14, padding: '0 12px' }} onClick={() => add(n)}>+ {n}</button>
+          ))}
+        </div>
+      </>}
       {list.map((h, i) => (
         <div key={h.id} className="row" style={{ alignItems: 'flex-end' }}>
           <label className="col" style={{ flex: 2, gap: 4 }}><span className="label">{t('habitName')}</span><input className="input" value={h.name} onChange={(e) => set(i, { name: e.target.value })} /></label>
-          {type === 'exercise' && <>
+          {type !== 'meal' && <>
             <label className="col" style={{ flex: 1, gap: 4 }}><span className="label">{t('habitTarget')}</span><input className="input" type="number" min={1} inputMode="numeric" value={h.target} onChange={(e) => set(i, { target: Number(e.target.value) })} /></label>
             <label className="col" style={{ flex: 1, gap: 4 }}><span className="label">{t('habitUnit')}</span><input className="input" value={h.unit} onChange={(e) => set(i, { unit: e.target.value })} /></label>
           </>}
           <button className="btn btn-white btn-icon" aria-label={t('delete')} onClick={() => setList((l) => l.filter((_, j) => j !== i))}><Icon name="trash" size={18} /></button>
         </div>
       ))}
-      <button className="btn btn-outline" onClick={() => setList((l) => [...l, { id: newId(), type, name: '', target: 1, unit: type === 'exercise' ? (state.settings.lang === 'ko' ? '회' : 'reps') : '' }])}>
-        <Icon name="plus" size={16} /> {t('addHabit')}
+      <button className="btn btn-outline" style={{ flex: 'none' }} onClick={() => add()}>
+        <Icon name="plus" size={16} /> {t(type === 'routine' ? 'rtAdd' : 'addHabit')}
       </button>
       <div className="row"><button className="btn btn-white" onClick={onClose}>{t('cancel')}</button><button className="btn btn-gold" style={{ flex: 1 }} onClick={save}>{t('save')}</button></div>
     </Sheet>

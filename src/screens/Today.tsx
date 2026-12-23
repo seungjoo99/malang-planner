@@ -37,6 +37,8 @@ export function TodayScreen({ view, setView }: { view: TodayView; setView: (v: T
   const [habitEdit, setHabitEdit] = useState<HabitType | null>(null);
   const [making, setMaking] = useState<{ coins: number; key: number } | null>(null);
   const [quick, setQuick] = useState<{ coins: number; stars: number; key: number; v: number } | null>(null);
+  const hidden = state.widgetSettings?.routineHide ?? [];
+  const routines = (['routine', 'exercise', 'meal'] as HabitType[]).filter((k) => (k === 'routine' ? state.habits.some((h) => h.type === k) : !hidden.includes(k)));
   const off = isOff(state, today);
   const light = isLight(state, today);
   const period = periodOn(state, today);
@@ -179,10 +181,15 @@ export function TodayScreen({ view, setView }: { view: TodayView; setView: (v: T
       </div>
 
       <div className="card col" style={{ gap: 12, borderRadius: 24 }}>
-        <h3>{t('routineTitle')}</h3>
+        <div className="between">
+          <h3>{t('routineTitle')}</h3>
+          <button className="btn btn-outline" style={{ height: 40, fontSize: 14 }} onClick={() => setHabitEdit('routine')}>{t('edit')}</button>
+        </div>
         <span className="muted" style={{ fontSize: 13, marginTop: -6 }}>{t('routineHint')}</span>
-        <PressArea onLong={() => setHabitEdit('exercise')}><HabitWidget type="exercise" /></PressArea>
-        <PressArea onLong={() => setHabitEdit('meal')}><HabitWidget type="meal" /></PressArea>
+        <PressArea className="col" style={{ gap: 12 }} onLong={() => setHabitEdit('routine')}>
+          {routines.map((k) => <HabitWidget key={k} type={k} />)}
+          {routines.length === 0 && <span className="muted" style={{ fontSize: 14 }}>{t('rtEmpty')}</span>}
+        </PressArea>
       </div>
 
       <Showcase done={pr.done} waiting={pr.total - pr.done} />
@@ -196,7 +203,7 @@ export function TodayScreen({ view, setView }: { view: TodayView; setView: (v: T
       </>}
 
       {sheet && <ItemSheet initial={sheet.item} step={sheet.step} date={today} onClose={() => setSheet(null)} />}
-      {habitEdit && <HabitEditor type={habitEdit} onClose={() => setHabitEdit(null)} />}
+      {habitEdit && <HabitEditor key={habitEdit} type={habitEdit} onSwitch={setHabitEdit} onClose={() => setHabitEdit(null)} />}
       {quick && <QuickShow key={quick.key} coins={quick.coins} stars={quick.stars} v={quick.v} onDone={() => setQuick(null)} />}
       {making && <MakeOverlay key={making.key} coins={making.coins} season={season} onDone={() => setMaking(null)} />}
       {settle && (
