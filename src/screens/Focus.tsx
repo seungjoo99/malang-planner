@@ -7,28 +7,13 @@ import { todayTasks } from '../logic/rewards';
 import { Dessert } from '../scene/Dessert';
 import { Character } from '../scene/Art';
 import { CoinIcon, useFx } from '../components/ui';
-import { RecordsBody } from './Records';
 
 const PRESETS = [25, 50];
 /** Leaving the app for longer than this while baking gives a slightly burnt batch (half coins). */
 const AWAY_MS = 60_000;
 
-/** Kitchen, below My Shop: the focus baking timer, then this week's records. */
-export function KitchenScreen() {
-  const { t } = useStore();
-  return (
-    <div className="page-inner">
-      <div className="col" style={{ gap: 2, minHeight: 52 }}>
-        <h1 className="title" style={{ margin: 0, fontSize: 26 }}>{t('kitchenTitle')}</h1>
-        <span className="muted" style={{ fontSize: 14 }}>{t('kitchenHint')}</span>
-      </div>
-      <FocusOven />
-      <RecordsBody />
-    </div>
-  );
-}
-
-function FocusOven() {
+/** The focus baking timer, opened from the to-do screen. */
+export function FocusOven() {
   const { state, update, t, today, season } = useStore();
   const fx = useFx();
   const f = state.focus;

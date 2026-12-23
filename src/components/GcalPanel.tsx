@@ -75,7 +75,7 @@ export function GcalSettings({ bare }: { bare?: boolean }) {
                 <option value="">{t('gcalPushNone')}</option>
                 {g.calendars.filter((c) => c.writable).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
-              <span className="muted" style={{ fontSize: 12 }}>{t('gcalPushHint')}</span>
+              <span className="muted" style={{ fontSize: 13 }}>{t('gcalPushHint')}</span>
             </label>
           )}
           <a className="btn-link" href="https://calendar.google.com/calendar/r" target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start' }}>{t('gcalOpen')}</a>

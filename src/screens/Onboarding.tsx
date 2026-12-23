@@ -118,15 +118,15 @@ export function Onboarding() {
                     style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '6px 2px 8px', borderRadius: 16, background: '#fff', border: `2.5px solid ${on ? 'var(--gold)' : 'transparent'}`, boxShadow: `0 3px 0 ${on ? 'var(--gold-d)' : 'var(--line)'}` }}
                   >
                     <Character species={tab === 'species' ? (o.id as Species) : species} outfit={tab === 'outfit' ? (o.id as Outfit) : outfit} size={52} />
-                    <span className="title" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
+                    <span className="title" style={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
                       {t(tab === 'species' ? (`sp_${o.id}` as never) : (`of_${o.id}` as never))}
                     </span>
-                    {o.rec && <span style={{ position: 'absolute', top: 3, right: 3, fontSize: 10, padding: '1px 5px', borderRadius: 999, background: '#FDE7B8', color: '#7A4A12' }}>{t('rec')}</span>}
+                    {o.rec && <span style={{ position: 'absolute', top: 3, right: 3, fontSize: 12, padding: '1px 5px', borderRadius: 999, background: '#FDE7B8', color: '#7A4A12' }}>{t('rec')}</span>}
                   </button>
                 );
               })}
             </div>
-            <span className="muted" style={{ fontSize: 12 }}>{t('obRecNote')}</span>
+            <span className="muted" style={{ fontSize: 13 }}>{t('obRecNote')}</span>
             <div className="row" style={{ marginTop: 6 }}>
               <button className="btn btn-white" onClick={() => setStep(1)}>{t('back')}</button>
               <button className="btn btn-gold" style={{ flex: 1, height: 56, fontSize: 20 }} onClick={finish}>{t('obOpen', { name: nick })}</button>

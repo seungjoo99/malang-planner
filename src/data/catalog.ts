@@ -47,6 +47,9 @@ export const REWARD = {
   maxTaskStarsPerDay: 10,
   /** Focus baking: coins per 5 minutes; a burnt batch pays half. */
   focusCoinsPer5: 2,
+  /** Mini-games: points for one coin (pairs pays by tries, see logic/games.ts). The daily cap is shared, so to-dos stay the main income. */
+  gamePointsPerCoin: { cake: 2, fish: 4, pop: 60 },
+  gameCoinsPerDay: 10,
   chests: [
     { at: 50, coins: 20, stars: 0 },
     { at: 80, coins: 40, stars: 1 },

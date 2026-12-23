@@ -151,7 +151,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         ) : (
           <button className="btn-link" style={{ color: '#B23A26' }} onClick={() => setConfirmReset(true)}>{t('reset')}</button>
         )}
-        <span className="muted" style={{ fontSize: 12 }}>{t('version')} {__APP_VERSION__}</span>
+        <span className="muted" style={{ fontSize: 13 }}>{t('version')} {__APP_VERSION__}</span>
       </div>
     </Sheet>
   );

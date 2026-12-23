@@ -1,0 +1,151 @@
+/** Cake tower: stack sliding cake layers. Rules live in logic/stack.ts. */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useStore } from '../data/store';
+import type { Season } from '../data/types';
+import { BOARD_W, drop, newGame, tick, type Layer, type StackGame } from '../logic/stack';
+import { GameShell, useGameEnd } from './GameShell';
+
+const H = 116;
+const LH = 8;
+const FLOOR = H - 14;
+const INK = '#4a2f2a';
+/** Cake colours per season: [sponge, sponge shade, cream] for each flavour in turn. */
+const FLAVOURS: Record<Season, [string, string, string][]> = {
+  spring: [['#f59ca6', '#e07f8d', '#fff7ee'], ['#fff1dc', '#ecd3b0', '#f59ca6'], ['#cdebb0', '#a9d088', '#fff7ee']],
+  summer: [['#8cc8f0', '#69aad8', '#fff7ee'], ['#fff1dc', '#ecd3b0', '#5dbb9b'], ['#ffe08a', '#e8c054', '#fff7ee']],
+  fall: [['#b07a4a', '#93612f', '#fff1dc'], ['#f7c590', '#dfa566', '#7a4a2c'], ['#e58b3a', '#c46f22', '#fff1dc']],
+  winter: [['#7a4a35', '#603726', '#fff7ee'], ['#fff1dc', '#ecd3b0', '#e8604c'], ['#f2b45a', '#d6923a', '#fff7ee']],
+};
+const SKY = ['#ffe9d6', '#ffd9d0', '#f3c6da', '#cfc0ee', '#9fa8e6', '#6470bf', '#39437f', '#232a58'];
+
+function drawCake(c: CanvasRenderingContext2D, l: Layer, y: number, flavour: [string, string, string]) {
+  const x = Math.round(l.x), w = Math.round(l.w);
+  const [main, shade, cream] = flavour;
+  c.fillStyle = INK;
+  c.fillRect(x, y, w, LH);
+  if (w < 3) return;
+  c.fillStyle = main;
+  c.fillRect(x + 1, y + 1, w - 2, LH - 1);
+  c.fillStyle = shade;
+  c.fillRect(x + 1, y + LH - 2, w - 2, 1);
+  c.fillStyle = cream;
+  c.fillRect(x + 1, y + 1, w - 2, 2);
+  for (let i = 2; i < w - 3; i += 5) c.fillRect(x + i, y + 3, 2, (i / 5) % 2 < 1 ? 2 : 1);
+}
+
+interface Fx { debris: { l: Layer; y: number; vy: number; f: number }[]; cam: number; flash: number }
+
+function draw(c: CanvasRenderingContext2D, g: StackGame, fx: Fx, season: Season) {
+  const flavours = FLAVOURS[season];
+  const cam = Math.round(fx.cam);
+  // the sky gets darker as the tower climbs
+  for (let y = 0; y < H; y += 4) {
+    const up = (FLOOR - y + cam) / 62;
+    const i = Math.max(0, Math.min(SKY.length - 1, Math.floor(up)));
+    const j = Math.min(SKY.length - 1, i + 1);
+    c.fillStyle = SKY[i];
+    c.fillRect(0, y, BOARD_W, 4);
+    // dither the band into the next colour
+    if (up - i > 0.7) { c.fillStyle = SKY[j]; for (let x = (y / 4) % 2 ? 0 : 4; x < BOARD_W; x += 8) c.fillRect(x, y, 4, 4); }
+  }
+  c.fillStyle = '#fff7ee';
+  for (let i = 0; i < 40; i++) {
+    const wy = 260 + i * 23, sy = FLOOR - wy + cam;
+    if (sy > 0 && sy < H) c.fillRect((i * 37) % BOARD_W, sy, 1, 1);
+  }
+  const yOf = (i: number) => FLOOR - (i + 1) * LH + cam;
+  // table and plate
+  c.fillStyle = INK; c.fillRect(0, FLOOR + 3 + cam, BOARD_W, 40);
+  c.fillStyle = '#d99a5b'; c.fillRect(0, FLOOR + 4 + cam, BOARD_W, 40);
+  c.fillStyle = '#c07f42'; for (let x = 6; x < BOARD_W; x += 24) c.fillRect(x, FLOOR + 7 + cam, 12, 1);
+  c.fillStyle = INK; c.fillRect(18, FLOOR + cam, 60, 3);
+  c.fillStyle = '#ffffff'; c.fillRect(19, FLOOR + cam, 58, 2);
+  g.layers.forEach((l, i) => { const y = yOf(i); if (y < H && y > -LH) drawCake(c, l, y, flavours[i % flavours.length]); });
+  if (fx.flash > 0) {
+    const l = g.layers[g.layers.length - 1];
+    c.fillStyle = `rgba(255,255,255,${Math.min(0.8, fx.flash * 3)})`;
+    c.fillRect(l.x, yOf(g.layers.length - 1), l.w, LH);
+  }
+  for (const d of fx.debris) drawCake(c, d.l, Math.round(d.y + cam), flavours[d.f % flavours.length]);
+  if (!g.over) drawCake(c, g.cur, yOf(g.layers.length) - 6, flavours[g.layers.length % flavours.length]);
+}
+
+export function CakeIcon({ season }: { season: Season }) {
+  const f = FLAVOURS[season];
+  return (
+    <svg width="58" height="58" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      {[0, 1, 2].map((i) => {
+        const x = 1 + i * 2, y = 11 - i * 4, w = 14 - i * 4;
+        return <g key={i}><rect x={x} y={y} width={w} height="5" fill={INK} /><rect x={x + 1} y={y + 1} width={w - 2} height="3" fill={f[i][0]} /><rect x={x + 1} y={y + 1} width={w - 2} height="1" fill={f[i][2]} /></g>;
+      })}
+      <rect x="7" y="1" width="2" height="2" fill="#e8485f" />
+    </svg>
+  );
+}
+
+export function CakeGame({ onClose }: { onClose: () => void }) {
+  const { t, season } = useStore();
+  const { result, finish, reset } = useGameEnd('cake');
+  const canvas = useRef<HTMLCanvasElement | null>(null);
+  const board = useRef<HTMLButtonElement | null>(null);
+  const game = useRef<StackGame>(newGame());
+  const fx = useRef<Fx>({ debris: [], cam: 0, flash: 0 });
+  const [hud, setHud] = useState({ score: 0, combo: 0, perfect: false });
+
+  useEffect(() => board.current?.focus({ preventScroll: true }), []);
+
+  useEffect(() => {
+    const c = canvas.current?.getContext('2d');
+    if (!c) return;
+    let raf = 0, last = performance.now();
+    const loop = (now: number) => {
+      // a long gap (app in the background) must not jump the cake across the board
+      const dt = Math.min(0.05, Math.max(0, now - last) / 1000);
+      last = now;
+      game.current = tick(game.current, dt);
+      const f = fx.current;
+      const target = Math.max(0, (game.current.layers.length - 5) * LH);
+      f.cam += (target - f.cam) * Math.min(1, dt * 9);
+      f.flash = Math.max(0, f.flash - dt);
+      f.debris = f.debris.map((d) => ({ ...d, vy: d.vy + 260 * dt, y: d.y + d.vy * dt })).filter((d) => d.y + f.cam < H + 20);
+      draw(c, game.current, f, season);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [season]);
+
+  const tap = useCallback(() => {
+    const g = game.current;
+    if (g.over) return;
+    const r = drop(g);
+    game.current = r.game;
+    if (r.cut) fx.current.debris.push({ l: r.cut, y: FLOOR - (g.layers.length + 1) * LH, vy: 0, f: g.layers.length });
+    if (r.perfect) { fx.current.flash = 0.25; navigator.vibrate?.(12); }
+    setHud({ score: r.game.score, combo: r.game.combo, perfect: r.perfect });
+    if (r.game.over) {
+      navigator.vibrate?.([40, 40, 40]);
+      finish(r.game.score);
+    }
+  }, [finish]);
+
+  const again = () => {
+    game.current = newGame();
+    fx.current = { debris: [], cam: 0, flash: 0 };
+    setHud({ score: 0, combo: 0, perfect: false });
+    reset();
+    board.current?.focus({ preventScroll: true });
+  };
+
+  const line = result ? t('gameOver') : hud.combo >= 2 ? t('gameCombo', { n: hud.combo }) : hud.perfect ? t('gamePerfect') : hud.score === 0 ? t('gameHow') : t('gameGo');
+
+  return (
+    <GameShell id="cake" line={line} mood={hud.perfect ? 'happy' : 'normal'} score={t('cakeScore', { n: hud.score })} tip={t('gameTip')} result={result} onAgain={again} onClose={onClose}>
+      <button ref={board} className="game-board" aria-label={t('gameDrop')} disabled={!!result}
+        onPointerDown={(e) => { if (e.button === 0) tap(); }}
+        onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); tap(); } }}>
+        <canvas ref={canvas} width={BOARD_W} height={H} />
+      </button>
+    </GameShell>
+  );
+}

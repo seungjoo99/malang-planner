@@ -60,6 +60,8 @@ export interface Item {
   until?: string;
 }
 
+export type GameId = 'fish' | 'cake' | 'pairs' | 'pop';
+
 export type HabitType = 'exercise' | 'meal';
 
 export interface Habit {
@@ -121,6 +123,8 @@ export interface DayLog {
   off?: boolean;
   /** Focus minutes baked per category. */
   focus?: Partial<Record<Category, number>>;
+  /** Coins from the mini-games today (capped per day). */
+  gameCoins?: number;
   /** Whole completions shown so far today (first gets the long show). */
   shows?: number;
 }
@@ -166,6 +170,10 @@ export interface AppState {
   widgets: WidgetCfg[];
   /** day -> metric key -> value (sleep, caffeine, mood, questions, papers, med:<i>, c:<counter id>) */
   metrics?: Record<string, Record<string, number>>;
+  /** day the person woke up -> bed and wake times (HH:MM); the hours themselves are the `sleep` metric */
+  sleepAt?: Record<string, { bed: string; wake: string }>;
+  /** Best score per mini-game (for pairs, the fewest tries). */
+  gameBest?: Partial<Record<GameId, number>>;
   /** day -> one-line note */
   notes?: Record<string, string>;
   spending?: Spend[];
